@@ -1,31 +1,29 @@
 'use client'
 
 /**
- * AirportMap — Interactive airport diagram using OpenStreetMap / Overpass API.
+ * AirportMap: the airport diagram with the hangar pin.
  *
- * Given an ICAO code, fetches aeroway geometry (runways, taxiways, aprons, etc.)
- * from the Overpass API and renders them on a Leaflet map with no tile background,
- * so the airport layout is the star of the show.
+ * Geometry comes from our own cache (lib/airportDiagram.ts), never straight
+ * from OpenStreetMap: the listing page passes it in already loaded, and the
+ * submit and edit forms ask /api/airport-diagram. The map draws runways,
+ * taxiways, aprons, hangars and runway numbers on a plain background, like an
+ * FAA airport diagram.
  *
- * In editable mode, clicking anywhere on the map places/moves a marker that
- * represents the hangar location. The parent receives the lat/lng via onLocationSelect.
+ * When an airport has no diagram (OpenStreetMap has nothing mapped there, or
+ * it is not cached yet), the map shows street tiles centered on the hangar
+ * pin or the airport instead. It never shows an error box to a buyer.
+ *
+ * In editable mode, clicking places or moves the hangar pin and the parent
+ * gets the lat/lng through onLocationSelect.
  *
  * Must be loaded with next/dynamic + ssr:false because Leaflet requires window.
  */
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { MapContainer, TileLayer, GeoJSON, Marker, useMap, useMapEvents } from 'react-leaflet'
-import L, { LatLngBounds } from 'leaflet'
+import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-
-// ── Leaflet default-icon fix (same as MapView) ────────────────────────────────
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-delete (L.Icon.Default.prototype as any)._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-})
+import type { AirportDiagramResult, DiagramProps } from '@/lib/airportDiagram'
 
 // ── Hangar pin icon ───────────────────────────────────────────────────────────
 const HANGAR_ICON = L.divIcon({
@@ -42,85 +40,58 @@ const HANGAR_ICON = L.divIcon({
   popupAnchor: [0, -46],
 })
 
-// ── Overpass types ────────────────────────────────────────────────────────────
-type OverpassNode = { type: 'node'; id: number; lat: number; lon: number }
-type OverpassWay  = { type: 'way'; id: number; nodes: number[]; tags?: Record<string, string> }
-type OverpassElement = OverpassNode | OverpassWay
-
-type GeoJSONFeature = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.LineString>
-
-// ── Aeroway layer style config ────────────────────────────────────────────────
-function aeroStyle(aeroway: string): L.PathOptions {
-  switch (aeroway) {
+// ── Diagram styling (FAA diagram look: dark runways, gray taxiways) ───────────
+function featureStyle(feature?: GeoJSON.Feature): L.PathOptions {
+  const kind = (feature?.properties as DiagramProps | undefined)?.kind
+  switch (kind) {
     case 'runway':
-      return { color: '#1f2937', fillColor: '#1f2937', fillOpacity: 1, weight: 0, fill: true }
+      return { color: '#111827', weight: 0.5, fillColor: '#1f2937', fillOpacity: 1, fill: true }
     case 'taxiway':
-    case 'taxilane':
-      return { color: '#4b5563', weight: 6, fill: false }
+      return { color: '#94a3b8', weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round', fill: false }
     case 'apron':
-    case 'parking_position':
-      return { color: '#9ca3af', fillColor: '#d1d5db', fillOpacity: 0.6, weight: 1, fill: true }
-    case 'terminal':
+      return { color: '#cbd5e1', weight: 1, fillColor: '#e2e8f0', fillOpacity: 1, fill: true }
+    case 'helipad':
+      return { color: '#94a3b8', weight: 1, fillColor: '#e5e7eb', fillOpacity: 1, fill: true }
     case 'hangar':
-      return { color: '#93c5fd', fillColor: '#bfdbfe', fillOpacity: 0.7, weight: 1, fill: true }
+    case 'terminal':
+      return { color: '#93c5fd', weight: 1, fillColor: '#dbeafe', fillOpacity: 1, fill: true }
     default:
-      return { color: '#d1d5db', fillColor: '#e5e7eb', fillOpacity: 0.4, weight: 1, fill: true }
+      return { color: '#cbd5e1', weight: 1, fillColor: '#f1f5f9', fillOpacity: 1, fill: true }
   }
 }
 
-// ── Convert Overpass nodes+ways to GeoJSON ────────────────────────────────────
-function overpassToGeoJSON(elements: OverpassElement[]): GeoJSONFeature[] {
-  const nodeMap = new Map<number, [number, number]>()
-  for (const el of elements) {
-    if (el.type === 'node') nodeMap.set(el.id, [el.lon, el.lat])
-  }
-
-  const features: GeoJSONFeature[] = []
-  for (const el of elements) {
-    if (el.type !== 'way') continue
-    const coords = el.nodes.map(nid => nodeMap.get(nid)).filter((c): c is [number, number] => !!c)
-    if (coords.length < 2) continue
-
-    const aeroway = el.tags?.aeroway ?? 'unknown'
-    const isClosed = el.nodes[0] === el.nodes[el.nodes.length - 1] && coords.length >= 4
-
-    if (isClosed) {
-      features.push({
-        type: 'Feature',
-        properties: { aeroway },
-        geometry: { type: 'Polygon', coordinates: [coords] },
-      })
-    } else {
-      features.push({
-        type: 'Feature',
-        properties: { aeroway },
-        geometry: { type: 'LineString', coordinates: coords },
-      })
-    }
-  }
-  return features
+function runwayLabel(feature: GeoJSON.Feature, latlng: L.LatLng): L.Layer {
+  const text = String((feature.properties as DiagramProps | undefined)?.text ?? '')
+  return L.marker(latlng, {
+    interactive: false,
+    keyboard: false,
+    icon: L.divIcon({
+      className: '',
+      html: `<span style="display:inline-block;transform:translate(-50%,-50%);padding:1px 4px;border:1px solid #111827;border-radius:3px;background:#fff;color:#111827;font:700 11px/1.2 ui-sans-serif,system-ui,-apple-system,sans-serif;white-space:nowrap">${text.replace(/[^0-9A-Z]/g, '')}</span>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    }),
+  })
 }
 
-// ── Helper: auto-fit map to GeoJSON bounds ────────────────────────────────────
-function FitBounds({ bounds }: { bounds: LatLngBounds | null }) {
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Fit the view to the diagram (and the pin, if any) whenever they change. */
+function FitView({ bounds, center, zoom }: { bounds: L.LatLngBounds | null; center: [number, number] | null; zoom: number }) {
   const map = useMap()
   useEffect(() => {
-    if (bounds && bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 })
-    }
-  }, [bounds, map])
+    if (bounds && bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 })
+    else if (center) map.setView(center, zoom)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bounds?.toBBoxString(), center?.[0], center?.[1], zoom, map])
   return null
 }
 
-// ── Helper: nudge Leaflet to recalculate its container size ───────────────────
-//
-// Leaflet caches the container's width/height on first render. If the map
-// mounts inside a flex/grid layout that hasn't settled yet (common with
-// dynamic imports), it caches 0x0 and tiles never paint until something
-// triggers a resize. invalidateSize() forces a recalc.
-//
-// We hit it on mount, again after a tick (lets layout settle), and on every
-// window resize for safety.
+/**
+ * Leaflet caches its container size on first render. Inside a layout that has
+ * not settled yet (common with dynamic imports) it caches 0x0 and never
+ * paints, so recompute on mount, after a tick, and on resize.
+ */
 function InvalidateSizeOnMount() {
   const map = useMap()
   useEffect(() => {
@@ -138,48 +109,54 @@ function InvalidateSizeOnMount() {
   return null
 }
 
-// ── Helper: center map at a point (used for tile fallback) ────────────────────
-function CenterMap({ lat, lng, zoom = 14 }: { lat: number; lng: number; zoom?: number }) {
-  const map = useMap()
-  useEffect(() => {
-    map.setView([lat, lng], zoom)
-  // Only run when the coords actually change
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lat, lng])
-  return null
-}
-
-// ── Helper: handle click-to-place marker in editable mode ─────────────────────
 function ClickHandler({ onLocationSelect }: { onLocationSelect: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click(e) {
-      onLocationSelect(e.latlng.lat, e.latlng.lng)
-    },
-  })
+  useMapEvents({ click(e) { onLocationSelect(e.latlng.lat, e.latlng.lng) } })
   return null
 }
-
-// ── Load state ────────────────────────────────────────────────────────────────
-type LoadState = 'idle' | 'loading' | 'loaded' | 'notfound' | 'error'
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 type Props = {
   icao: string
+  /** Diagram already loaded on the server (listing page). Skips the fetch when usable. */
+  diagram?: AirportDiagramResult | null
   savedLat?: number | null
   savedLng?: number | null
-  /** Fallback center coords (e.g. from auto-geocode) used when no OSM aerodrome area is found */
+  /** Where to center the street map when the airport has no diagram. */
   centerLat?: number | null
   centerLng?: number | null
   editable?: boolean
   onLocationSelect?: (lat: number, lng: number) => void
   height?: string
-  /** Hide the +/− zoom buttons on mobile screens (≤768 px). Defaults to false. */
+  /** Hide the +/- zoom buttons on mobile screens (768 px and under). Defaults to false. */
   hideZoomMobile?: boolean
+}
+
+type Phase = 'loading' | 'ready' | 'failed'
+
+/** A server-provided diagram is final unless it says "not cached yet" or "failed". */
+const isSettled = (d: AirportDiagramResult | null | undefined) =>
+  !!d && (d.status === 'ok' || d.status === 'empty' || d.status === 'unknown_airport')
+
+async function loadDiagram(code: string, signal: AbortSignal): Promise<AirportDiagramResult> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(`/api/airport-diagram?code=${encodeURIComponent(code)}`, { signal })
+      if (res.ok) return await res.json()
+      lastError = new Error(`HTTP ${res.status}`)
+    } catch (e) {
+      if (signal.aborted) throw e
+      lastError = e
+    }
+    await new Promise(r => setTimeout(r, 1500))
+  }
+  throw lastError
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function AirportMap({
   icao,
+  diagram,
   savedLat,
   savedLng,
   centerLat,
@@ -189,116 +166,34 @@ export default function AirportMap({
   height = '420px',
   hideZoomMobile = false,
 }: Props) {
-  const [mounted, setMounted]             = useState(false)
-  const [loadState, setLoadState]         = useState<LoadState>('idle')
-  const [features, setFeatures]           = useState<GeoJSONFeature[]>([])
-  const [bounds, setBounds]               = useState<LatLngBounds | null>(null)
-  const [markerPos, setMarkerPos]         = useState<[number, number] | null>(
-    savedLat != null && savedLng != null ? [savedLat, savedLng] : null
+  const code = icao.trim().toUpperCase()
+  const provided = diagram && diagram.code === code.replace(/[^A-Z0-9]/g, '') ? diagram : null
+
+  const [result, setResult] = useState<AirportDiagramResult | null>(isSettled(provided) ? provided! : null)
+  const [phase, setPhase] = useState<Phase>(isSettled(provided) ? 'ready' : 'loading')
+  const [markerPos, setMarkerPos] = useState<[number, number] | null>(
+    savedLat != null && savedLng != null ? [savedLat, savedLng] : null,
   )
+  // The pin as first loaded. Framing uses this, not the live pin, so moving
+  // the pin in the editor does not make the map jump.
+  const [initialPin] = useState<[number, number] | null>(markerPos)
 
-  const prevIcao = useRef<string>('')
-  const geoJsonKey = useRef(0)
-
-  useEffect(() => { setMounted(true) }, [])
-
-  // ── Fetch airport geometry whenever ICAO changes ──────────────────────────
+  // Load from our API when the server did not hand us a usable diagram.
   useEffect(() => {
-    const normalized = icao.trim().toUpperCase()
-    if (!normalized || normalized === prevIcao.current) return
-    prevIcao.current = normalized
+    if (!code) { setResult(null); setPhase('ready'); return }
+    if (isSettled(provided)) { setResult(provided!); setPhase('ready'); return }
 
-    setLoadState('loading')
-    setFeatures([])
-    setBounds(null)
+    const ctrl = new AbortController()
+    setPhase('loading')
+    loadDiagram(code, ctrl.signal)
+      .then(r => { setResult(r); setPhase('ready') })
+      .catch(() => { if (!ctrl.signal.aborted) { setResult(provided ?? null); setPhase('failed') } })
+    return () => ctrl.abort()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code])
 
-    // ── Code variants ──────────────────────────────────────────────────────
-    // Small US airports often have inconsistent identifiers between datasets.
-    // Example: Costin Airport in Port St. Joe, FL has FAA LID "A51" but our
-    // airports table stores gps_code "KA51", and OSM most commonly tags
-    // these under the K-prefixed form (icao=KA51). Searching only the user's
-    // typed code misses the OSM record.
-    //
-    // We expand to all plausible variants so the Overpass union catches the
-    // record regardless of which convention the OSM contributor used.
-    const variants = new Set<string>([normalized])
-    if (/^[A-Z0-9]{3}$/.test(normalized)) {
-      variants.add('K' + normalized)         // A51 → KA51
-    }
-    if (normalized.length === 4 && normalized.startsWith('K')) {
-      variants.add(normalized.slice(1))      // KA51 → A51
-    }
-
-    // Union query: for each variant, match by icao, ref, faa, or local_ref.
-    const matchClauses = [...variants].flatMap(code => [
-      `area["aeroway"="aerodrome"]["icao"="${code}"];`,
-      `area["aeroway"="aerodrome"]["ref"="${code}"];`,
-      `area["aeroway"="aerodrome"]["faa"="${code}"];`,
-      `area["aeroway"="aerodrome"]["local_ref"="${code}"];`,
-    ]).join('')
-
-    const query = [
-      `[out:json][timeout:25];`,
-      `(`,
-      matchClauses,
-      `)->.a;`,
-      `(way["aeroway"~"runway|taxiway|taxilane|apron|terminal|hangar|parking_position"](area.a););`,
-      `out body;>;out skel qt;`,
-    ].join('')
-
-    // Try primary Overpass server, fall back to mirror on failure
-    const SERVERS = [
-      'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter',
-    ]
-
-    const tryFetch = async (): Promise<{ elements: OverpassElement[] }> => {
-      let lastErr: unknown
-      for (const server of SERVERS) {
-        try {
-          const url = `${server}?data=${encodeURIComponent(query)}`
-          const res = await fetch(url)
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          return await res.json()
-        } catch (e) {
-          lastErr = e
-        }
-      }
-      throw lastErr
-    }
-
-    tryFetch()
-      .then((data) => {
-        if (!data.elements || data.elements.length === 0) {
-          setLoadState('notfound')
-          return
-        }
-        const feats = overpassToGeoJSON(data.elements)
-        if (feats.length === 0) {
-          setLoadState('notfound')
-          return
-        }
-
-        // Compute bounds from all nodes
-        const nodes = data.elements.filter((e): e is OverpassNode => e.type === 'node')
-        if (nodes.length > 0) {
-          const latlngs: [number, number][] = nodes.map(n => [n.lat, n.lon])
-          const b = L.latLngBounds(latlngs)
-          setBounds(b)
-        }
-
-        geoJsonKey.current += 1
-        setFeatures(feats)
-        setLoadState('loaded')
-      })
-      .catch(() => setLoadState('error'))
-  }, [icao])
-
-  // ── Sync savedLat/savedLng prop changes ───────────────────────────────────
   useEffect(() => {
-    if (savedLat != null && savedLng != null) {
-      setMarkerPos([savedLat, savedLng])
-    }
+    if (savedLat != null && savedLng != null) setMarkerPos([savedLat, savedLng])
   }, [savedLat, savedLng])
 
   const handleMapClick = useCallback((lat: number, lng: number) => {
@@ -306,108 +201,92 @@ export default function AirportMap({
     onLocationSelect?.(lat, lng)
   }, [onLocationSelect])
 
-  // ── Pre-mount placeholder ─────────────────────────────────────────────────
-  if (!mounted) {
-    return <div style={{ width: '100%', height, backgroundColor: '#f3f4f6', borderRadius: '8px' }} />
-  }
+  const hasDiagram = result?.status === 'ok' && !!result.geojson
 
-  // When notfound, show tile map if we have a fallback center (e.g. from auto-geocode)
-  // Fall back to satellite tiles when: no OSM aerodrome found, OR Overpass API error —
-  // as long as we have fallback coords (e.g. from airport DB selection).
-  const hasTileFallback = (loadState === 'notfound' || loadState === 'error') && centerLat != null && centerLng != null
+  const diagramBounds = useMemo(() => {
+    if (!hasDiagram || !result?.bbox) return null
+    const [s, w, n, e] = result.bbox
+    const b = L.latLngBounds([s, w], [n, e])
+    if (initialPin) b.extend(initialPin)
+    return b
+  }, [hasDiagram, result?.bbox, initialPin])
 
-  // ── Overlay messages ──────────────────────────────────────────────────────
-  const overlayContent = (() => {
-    if (loadState === 'loading') return (
+  // Street-map fallback center: the pin, then the airport, then the caller's hint.
+  const fallbackCenter: [number, number] | null =
+    initialPin ??
+    (result?.center ? [result.center.lat, result.center.lng] : null) ??
+    (centerLat != null && centerLng != null ? [centerLat, centerLng] : null) ??
+    markerPos
+
+  const showTiles = !hasDiagram && phase !== 'loading' && fallbackCenter != null
+  const unknownAirport = phase !== 'loading' && result?.status === 'unknown_airport' && !fallbackCenter
+
+  const overlay = (() => {
+    if (phase === 'loading') return (
       <div style={overlayStyle}>
         <div style={spinnerStyle} />
         <p style={{ margin: '0.75rem 0 0', color: '#6b7280', fontSize: '0.875rem' }}>
-          Loading airport diagram for {icao.toUpperCase()}…
+          Loading airport diagram for {code}…
         </p>
       </div>
     )
-    // If we have a fallback center, skip the blocking overlay — tiles will show instead
-    if (loadState === 'notfound' && !hasTileFallback) return (
-      <div style={overlayStyle}>
-        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✈️</div>
-        <p style={{ margin: 0, color: '#6b7280', fontSize: '0.875rem', textAlign: 'center', maxWidth: '260px' }}>
-          No airport diagram found for <strong>{icao.toUpperCase()}</strong> in OpenStreetMap.
-          You can still pin your location — just drop the marker on the map below.
-        </p>
-      </div>
-    )
-    if (loadState === 'error' && !hasTileFallback) return (
-      <div style={overlayStyle}>
-        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⚠️</div>
-        <p style={{ margin: 0, color: '#6b7280', fontSize: '0.875rem', textAlign: 'center' }}>
-          Could not load airport data. Check your connection and try again.
-        </p>
-      </div>
-    )
-    if (loadState === 'idle') return (
+    if (!code) return (
       <div style={overlayStyle}>
         <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🛫</div>
-        <p style={{ margin: 0, color: '#9ca3af', fontSize: '0.875rem' }}>
-          Enter an ICAO code to load the airport diagram.
+        <p style={{ margin: 0, color: '#9ca3af', fontSize: '0.875rem' }}>Enter an airport code to load the airport diagram.</p>
+      </div>
+    )
+    if (unknownAirport) return (
+      <div style={overlayStyle}>
+        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✈️</div>
+        <p style={{ margin: 0, color: '#6b7280', fontSize: '0.875rem', textAlign: 'center', maxWidth: '280px' }}>
+          We could not find <strong>{code}</strong>. Check the airport code above.
+        </p>
+      </div>
+    )
+    if (!hasDiagram && !fallbackCenter) return (
+      <div style={overlayStyle}>
+        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✈️</div>
+        <p style={{ margin: 0, color: '#6b7280', fontSize: '0.875rem', textAlign: 'center', maxWidth: '280px' }}>
+          The airport diagram for <strong>{code}</strong> is not available right now.
         </p>
       </div>
     )
     return null
   })()
 
-  // Default center (mid-USA) when no bounds yet
-  const defaultCenter: [number, number] = [39.5, -98.35]
-
   return (
     <div
       className={hideZoomMobile ? 'hide-zoom-mobile' : undefined}
       style={{ position: 'relative', width: '100%', height, borderRadius: '8px', overflow: 'hidden', border: '1px solid #e5e7eb' }}
     >
-      {/* Leaflet map — always rendered so it can receive state updates */}
       <MapContainer
-        key="airport-map"
-        center={defaultCenter}
-        zoom={14}
+        center={fallbackCenter ?? [39.5, -98.35]}
+        zoom={fallbackCenter ? 15 : 4}
         style={{ width: '100%', height: '100%', background: '#f8fafc' }}
-        scrollWheelZoom
+        scrollWheelZoom={editable}
         zoomControl
+        attributionControl={false}
       >
-        {/* Force Leaflet to recompute container size after layout settles */}
         <InvalidateSizeOnMount />
+        <FitView bounds={diagramBounds} center={showTiles ? fallbackCenter : null} zoom={16} />
 
-        {/* Fit to airport bounds when OSM geometry loaded */}
-        <FitBounds bounds={bounds} />
-
-        {/* Center on fallback coords when tile mode is active */}
-        {hasTileFallback && (
-          <CenterMap lat={centerLat as number} lng={centerLng as number} zoom={15} />
+        {showTiles && (
+          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         )}
 
-        {/* OSM tile layer — shown only when no aerodrome diagram is available */}
-        {hasTileFallback && (
-          <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            maxZoom={19}
+        {editable && <ClickHandler onLocationSelect={handleMapClick} />}
+
+        {hasDiagram && result?.geojson && (
+          <GeoJSON
+            key={`${result.ident}-${result.fetchedAt}`}
+            data={result.geojson}
+            style={featureStyle}
+            pointToLayer={runwayLabel}
+            interactive={false}
           />
         )}
 
-        {/* Click-to-place handler */}
-        {editable && <ClickHandler onLocationSelect={handleMapClick} />}
-
-        {/* Airport geometry layers */}
-        {features.map((feature, i) => {
-          const aeroway = (feature.properties?.aeroway as string) ?? 'unknown'
-          return (
-            <GeoJSON
-              key={`${geoJsonKey.current}-${i}`}
-              data={feature}
-              style={() => aeroStyle(aeroway)}
-            />
-          )
-        })}
-
-        {/* Hangar location marker */}
         {markerPos && (
           <Marker
             position={markerPos}
@@ -424,47 +303,41 @@ export default function AirportMap({
         )}
       </MapContainer>
 
-      {/* Overlay states (loading / not found / error / idle) */}
-      {overlayContent && (
+      {overlay && (
         <div style={{
           position: 'absolute', inset: 0, zIndex: 1000,
           backgroundColor: 'rgba(248,250,252,0.92)',
-          display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           borderRadius: '8px',
         }}>
-          {overlayContent}
+          {overlay}
         </div>
       )}
 
-      {/* Instruction badge in editable mode */}
-      {editable && (loadState === 'loaded' || hasTileFallback) && (
+      {editable && (hasDiagram || showTiles) && (
         <div style={{
           position: 'absolute', bottom: '12px', left: '50%', transform: 'translateX(-50%)',
           zIndex: 999, backgroundColor: 'rgba(17,24,39,0.8)', color: 'white',
           padding: '0.4rem 0.85rem', borderRadius: '20px',
-          fontSize: '0.75rem', fontWeight: '500', pointerEvents: 'none',
-          whiteSpace: 'nowrap',
+          fontSize: '0.75rem', fontWeight: '500', pointerEvents: 'none', whiteSpace: 'nowrap',
         }}>
           {markerPos ? 'Drag the pin or click to move it' : 'Click to place your hangar'}
         </div>
       )}
 
-      {/* "No diagram" notice in tile fallback mode — subtle, non-blocking */}
-      {hasTileFallback && (
+      {showTiles && (
         <div style={{
           position: 'absolute', top: '10px', left: '50%', transform: 'translateX(-50%)',
-          zIndex: 999, backgroundColor: 'rgba(255,255,255,0.9)',
+          zIndex: 999, backgroundColor: 'rgba(255,255,255,0.92)',
           border: '1px solid #e5e7eb', borderRadius: '20px',
           padding: '0.3rem 0.85rem', fontSize: '0.72rem', color: '#6b7280',
           fontWeight: '500', pointerEvents: 'none', whiteSpace: 'nowrap',
         }}>
-          {loadState === 'error' ? `Diagram unavailable for ${icao.toUpperCase()} — satellite map shown` : `No diagram available for ${icao.toUpperCase()} — satellite map shown`}
+          {result?.status === 'empty' ? `No airport diagram mapped for ${code}` : `Airport diagram for ${code} coming soon`}
         </div>
       )}
 
-      {/* Attribution (Overpass / OSM) */}
-      {(loadState === 'loaded' || hasTileFallback) && (
+      {(hasDiagram || showTiles) && (
         <div style={{
           position: 'absolute', bottom: 0, right: 0, zIndex: 999,
           backgroundColor: 'rgba(255,255,255,0.7)',

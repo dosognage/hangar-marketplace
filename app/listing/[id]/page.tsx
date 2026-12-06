@@ -21,6 +21,7 @@ export const dynamic = 'force-dynamic'
 
 
 import AirportMapClient from '@/app/components/AirportMapClient'
+import { getAirportDiagram } from '@/lib/airportDiagram'
 import { formatFtIn } from '@/lib/dimensions'
 import { leaseTermLabel, takesLeaseTerm } from '@/lib/leaseTerm'
 
@@ -203,6 +204,14 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
   }
 
   const typedListing = listing as Listing
+
+  // Airport diagram from our cache (never a live OpenStreetMap call during the
+  // render). If it is not cached yet, the map asks /api/airport-diagram, which
+  // fetches and stores it, so the next visitor gets it straight from the cache.
+  const airportDiagram = typedListing.hangar_lat && typedListing.hangar_lng
+    ? await getAirportDiagram(typedListing.airport_code, { fetchIfMissing: false }).catch(() => null)
+    : null
+
   // Shortest commitment the lease asks for; rentals only, when stated.
   const leaseTerm = takesLeaseTerm(typedListing.listing_type) ? leaseTermLabel(typedListing.lease_term) : null
 
@@ -565,6 +574,9 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
           </p>
           <AirportMapClient
             icao={typedListing.airport_code}
+            diagram={airportDiagram}
+            centerLat={typedListing.hangar_lat}
+            centerLng={typedListing.hangar_lng}
             savedLat={typedListing.hangar_lat}
             savedLng={typedListing.hangar_lng}
             editable={false}

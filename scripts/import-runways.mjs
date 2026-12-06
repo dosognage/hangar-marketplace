@@ -123,6 +123,12 @@ async function main() {
       closed:        r.closed === '1',
       le_ident:      r.le_ident || null,
       he_ident:      r.he_ident || null,
+      // Threshold coordinates, used to draw runways on the airport diagram
+      // without OpenStreetMap (lib/airportDiagram.ts).
+      le_latitude_deg:  parseFloat(r.le_latitude_deg)  || null,
+      le_longitude_deg: parseFloat(r.le_longitude_deg) || null,
+      he_latitude_deg:  parseFloat(r.he_latitude_deg)  || null,
+      he_longitude_deg: parseFloat(r.he_longitude_deg) || null,
     })).filter(r => r.id != null)
 
     const { error } = await supabase
