@@ -15,7 +15,7 @@ import { supabaseAdmin } from './supabase-admin'
 import { buildListingCaption, type CaptionListing } from './socialCaptions'
 import { publishToPage, facebookConfigured } from './facebook'
 import { sendEmail, modernLayout, htmlEscape } from './email'
-import { adminEmailList } from './auth-admin'
+import { adminAlertEmailList } from './auth-admin'
 
 const CHANNEL      = 'facebook_page'
 const MAX_ATTEMPTS = 3
@@ -189,7 +189,7 @@ async function emailAdmins(
   plan: PlannedPost,
   outcome: { ok: true; permalink: string | null } | { ok: false; error: string },
 ): Promise<void> {
-  const admins = adminEmailList()
+  const admins = adminAlertEmailList()
   if (admins.length === 0) return
 
   const captionHtml = `<p style="margin:0;font-size:14px;color:#374151;line-height:1.65;white-space:pre-wrap;">${htmlEscape(plan.caption)}</p>`
@@ -214,7 +214,7 @@ async function emailAdmins(
         ],
         cta: { label: 'Open the post', href: pageUrl },
         secondaryCta: { label: 'View the listing', href: plan.link },
-        footerIntro: `You're getting this because your email is in ADMIN_EMAILS.`,
+        footerIntro: `You're getting this because you're on the Hangar Marketplace admin alert list.`,
       })
     : modernLayout({
         preheader: `The Facebook autopost could not publish ${plan.title}.`,
@@ -226,7 +226,7 @@ async function emailAdmins(
           { title: 'Caption', html: captionHtml },
         ],
         cta: { label: 'View the listing', href: plan.link },
-        footerIntro: `You're getting this because your email is in ADMIN_EMAILS.`,
+        footerIntro: `You're getting this because you're on the Hangar Marketplace admin alert list.`,
       })
 
   await Promise.all(admins.map(to =>

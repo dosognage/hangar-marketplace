@@ -73,3 +73,21 @@ export function isAdminUser(user: User | null | undefined): boolean {
 export function adminEmailList(): string[] {
   return [...adminEmailSet()]
 }
+
+/**
+ * Where admin alert EMAILS go (new listings, broker applications, reports,
+ * Facebook autopost results, digests). ADMIN_ALERT_EMAILS when set, else
+ * ADMIN_EMAILS.
+ *
+ * Kept apart from ADMIN_EMAILS because that list is also the /admin login
+ * allowlist and the in-app bell: the admin signs in with one address but
+ * runs the business from another inbox. Bells still go to ADMIN_EMAILS
+ * accounts; only email delivery follows this list.
+ */
+export function adminAlertEmailList(): string[] {
+  const alerts = (process.env.ADMIN_ALERT_EMAILS ?? '')
+    .split(',')
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean)
+  return alerts.length > 0 ? [...new Set(alerts)] : adminEmailList()
+}

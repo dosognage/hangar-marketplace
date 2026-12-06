@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
-import { adminEmailList } from '@/lib/auth-admin'
+import { adminAlertEmailList } from '@/lib/auth-admin'
 import { sendEmail, htmlEscape } from '@/lib/email'
 
 /**
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       <p style="margin:12px 0;padding:12px;background:#f3f4f6;border-radius:8px;white-space:pre-wrap">${htmlEscape(body)}</p>
       <p style="margin:0;color:#6b7280;font-size:12px">Report ${row.id}. Apple expects reports to be acted on within 24 hours.</p>
     </div>`
-    await Promise.all(adminEmailList().map(to =>
+    await Promise.all(adminAlertEmailList().map(to =>
       sendEmail({ to, subject: `Report: ${CATEGORY_LABEL[category] ?? category}`, html })
         .catch(e => console.error('[reports] admin email failed:', e)),
     ))

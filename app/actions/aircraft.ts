@@ -3,7 +3,7 @@
 import { createServerClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendEmail, modernLayout } from '@/lib/email'
-import { isAdminUser, adminEmailList } from '@/lib/auth-admin'
+import { isAdminUser, adminAlertEmailList } from '@/lib/auth-admin'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 
@@ -225,7 +225,7 @@ async function notifyAdminsOfAircraftRequest(payload: {
   model:          string
   notes:          string
 }): Promise<void> {
-  const adminEmails = adminEmailList()
+  const adminEmails = adminAlertEmailList()
   if (adminEmails.length === 0) return
 
   const subject = `New aircraft request: ${payload.manufacturer ? payload.manufacturer + ' ' : ''}${payload.model}`
@@ -252,7 +252,7 @@ async function notifyAdminsOfAircraftRequest(payload: {
     heroCaption: 'REVIEW',
     heroGradient: 'linear-gradient(135deg,#0c4a6e 0%,#2563eb 55%,#93c5fd 100%)',
     sections: [{ title: 'Request', html: rowsHtml }],
-    footerIntro: `You're getting this because your email is in ADMIN_EMAILS.`,
+    footerIntro: `You're getting this because you're on the Hangar Marketplace admin alert list.`,
   })
 
   await Promise.all(adminEmails.map(to =>

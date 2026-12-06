@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendEmail, marketScanEmail } from '@/lib/email'
 import { buildMarketScan } from '@/lib/marketScan'
-import { adminEmailList } from '@/lib/auth-admin'
+import { adminAlertEmailList } from '@/lib/auth-admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
     // L1: send to all admins (from ADMIN_EMAILS) instead of one hardcoded
     // inbox, plus opted-in brokers.
-    const recipients = new Set<string>(adminEmailList())
+    const recipients = new Set<string>(adminAlertEmailList())
     for (const s of (brokerSubs ?? [])) {
       if (s.email) recipients.add(s.email)
     }

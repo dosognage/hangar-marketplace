@@ -9,7 +9,7 @@ import { sendEmail, brokerApprovedEmail, brokerRejectedEmail, newBrokerApplicati
 import { createNotification } from '@/lib/notifications'
 import { geocodeLocation } from '@/lib/geocode'
 import { resolveBrokerProfileId } from '@/lib/auth-broker'
-import { isAdminEmail as isAdmin, adminEmailList } from '@/lib/auth-admin'
+import { isAdminEmail as isAdmin, adminEmailList, adminAlertEmailList } from '@/lib/auth-admin'
 
 export type BrokerProfileState = {
   success?: string
@@ -210,8 +210,10 @@ async function notifyAdminsOfNewApplication(payload: {
   bio:            string | null
   isUnlicensed:   boolean
 }): Promise<void> {
+  // Email goes to the alert inbox; the bell goes to the admin login accounts.
   const adminEmails = adminEmailList()
-  if (adminEmails.length === 0) return
+  const alertEmails = adminAlertEmailList()
+  if (adminEmails.length === 0 && alertEmails.length === 0) return
 
   // Resolve admin user ids so we can hit their notification bell too.
   // Paginating helper handles >1000 user accounts safely.
@@ -233,24 +235,22 @@ async function notifyAdminsOfNewApplication(payload: {
     ? `${payload.applicantName} (${payload.brokerage}) just applied.`
     : `${payload.applicantName} just applied.`
 
-  await Promise.all(adminEmails.map(async email => {
-    // Email
-    await sendEmail({ to: email, subject, html }).catch(e =>
-      console.error('[applyForBroker] email to', email, 'failed:', e)
-    )
-
-    // In-app notification
-    const uid = userIdByEmail.get(email)
-    if (uid) {
-      await createNotification({
+  await Promise.all([
+    ...alertEmails.map(email =>
+      sendEmail({ to: email, subject, html }).catch(e =>
+        console.error('[applyForBroker] email to', email, 'failed:', e)
+      ),
+    ),
+    ...[...userIdByEmail.entries()].map(([email, uid]) =>
+      createNotification({
         userId: uid,
         type:   'broker_application',
         title:  'New broker application',
         body:   bodyLine,
         link:   '/admin',
-      }).catch(e => console.error('[applyForBroker] notify to', email, 'failed:', e))
-    }
-  }))
+      }).catch(e => console.error('[applyForBroker] notify to', email, 'failed:', e)),
+    ),
+  ])
 }
 
 /**

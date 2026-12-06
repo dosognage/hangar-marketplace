@@ -11,7 +11,7 @@
 
 import { supabaseAdmin } from './supabase-admin'
 import { listAllAuthUsers } from './authUsers'
-import { adminEmailList } from './auth-admin'
+import { adminEmailList, adminAlertEmailList } from './auth-admin'
 import { sendEmail, newListingAdminEmail } from './email'
 import { createNotification } from './notifications'
 
@@ -45,8 +45,10 @@ export async function adminUserIdsByEmail(adminEmails: string[]): Promise<Map<st
  * call it with nothing but the id.
  */
 export async function notifyAdminsOfNewListing(listingId: string): Promise<void> {
+  // Email goes to the alert inbox; the bell goes to the admin login accounts.
   const adminEmails = adminEmailList()
-  if (adminEmails.length === 0) return
+  const alertEmails = adminAlertEmailList()
+  if (adminEmails.length === 0 && alertEmails.length === 0) return
 
   const { data: listing, error } = await supabaseAdmin
     .from('listings')
@@ -106,20 +108,20 @@ export async function notifyAdminsOfNewListing(listingId: string): Promise<void>
   const bodyLine = `${listing.title} at ${listing.airport_code} (${listing.city}, ${listing.state}). ${priceLabel}.`
   const userIdByEmail = await adminUserIdsByEmail(adminEmails)
 
-  await Promise.all(adminEmails.map(async email => {
-    await sendEmail({ to: email, subject, html }).catch(e =>
-      console.error('[adminAlerts] email to', email, 'failed:', e),
-    )
-
-    const uid = userIdByEmail.get(email)
-    if (uid) {
-      await createNotification({
+  await Promise.all([
+    ...alertEmails.map(email =>
+      sendEmail({ to: email, subject, html }).catch(e =>
+        console.error('[adminAlerts] email to', email, 'failed:', e),
+      ),
+    ),
+    ...[...userIdByEmail.entries()].map(([email, uid]) =>
+      createNotification({
         userId: uid,
         type:   'listing_submitted',
         title:  needsReview ? 'Listing waiting for review' : 'New broker listing is live',
         body:   bodyLine,
         link:   needsReview ? '/admin' : `/listing/${listing.id}`,
-      }).catch(e => console.error('[adminAlerts] notify to', email, 'failed:', e))
-    }
-  }))
+      }).catch(e => console.error('[adminAlerts] notify to', email, 'failed:', e)),
+    ),
+  ])
 }

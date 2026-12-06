@@ -691,7 +691,7 @@ export function newBrokerApplicationEmail(opts: {
         label: 'Open admin panel',
         href:  `${SITE_URL}/admin`,
       },
-      footerIntro: `You're getting this because your email is in ADMIN_EMAILS.`,
+      footerIntro: `You're getting this because you're on the Hangar Marketplace admin alert list.`,
     }),
   }
 }
@@ -773,7 +773,7 @@ export function newListingAdminEmail(opts: {
         ? { label: 'Review in admin panel', href: adminUrl }
         : { label: 'View the listing',      href: listingUrl },
       secondaryCta: needsReview ? undefined : { label: 'Open admin panel', href: adminUrl },
-      footerIntro: `You're getting this because your email is in ADMIN_EMAILS.`,
+      footerIntro: `You're getting this because you're on the Hangar Marketplace admin alert list.`,
     }),
   }
 }

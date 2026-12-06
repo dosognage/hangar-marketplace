@@ -12,7 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail, weeklyDigestEmail } from '@/lib/email'
 import { buildDigest } from '@/lib/digest'
-import { adminEmailList } from '@/lib/auth-admin'
+import { adminAlertEmailList } from '@/lib/auth-admin'
 
 // Force dynamic — never pre-render. We need to query Supabase fresh every run.
 export const dynamic = 'force-dynamic'
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
     // L1: send to every admin in ADMIN_EMAILS rather than a hardcoded
     // inbox. Each admin gets their own copy so we don't single-point-of-fail
     // when the original recipient is on vacation.
-    const recipients = adminEmailList()
+    const recipients = adminAlertEmailList()
     if (recipients.length === 0) {
       console.warn('[cron/weekly-digest] ADMIN_EMAILS is empty — no recipients')
       return NextResponse.json({ ok: false, sent_to: [] }, { status: 500 })
