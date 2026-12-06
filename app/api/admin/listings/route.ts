@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { createServerClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
-import { sendEmail, listingApprovedEmail, listingRejectedEmail, newListingAtAirportEmail } from '@/lib/email'
+import { sendEmail, listingRejectedEmail } from '@/lib/email'
 import { createNotification } from '@/lib/notifications'
-import { notifyBuyersOfNewListing } from '@/lib/listingAlerts'
+import { announceListingLive } from '@/lib/listingGoLive'
 import { isAdminUser } from '@/lib/auth-admin'
 import { verifyCurrentPassword } from '@/lib/reauth'
 import { parseLeaseTerm } from '@/lib/leaseTerm'
@@ -126,96 +126,46 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
     }
 
-    // Fetch the listing (need airport_code + listing_type for seeker alerts,
-    // plus lat/lng + prices for the 50mi nearby-buyer alert).
     const { data: listing } = await supabaseAdmin
       .from('listings')
-      .select('id, title, user_id, contact_name, contact_email, airport_code, airport_name, listing_type, price, asking_price, monthly_lease, latitude, longitude')
+      .select('id, title, user_id, contact_name, contact_email')
       .eq('id', id)
       .single()
 
-    // Update status
+    // Approving counts as the admin's review, so a paid listing that went
+    // live on payment loses its auto_published_at stamp and the Facebook
+    // autopost no longer has to wait out its 24 hours.
     const { error } = await supabaseAdmin
       .from('listings')
-      .update({ status })
+      .update(status === 'approved' ? { status, auto_published_at: null } : { status })
       .eq('id', id)
 
     if (error) {
       return NextResponse.json({ error: 'Failed to update listing' }, { status: 500 })
     }
 
-    if (listing) {
-      const isApproved = status === 'approved'
+    if (listing && status === 'approved') {
+      // Seller email + bell, seekers at the airport, buyers within 50 nm.
+      after(() => announceListingLive(listing.id))
+    }
 
-      // ── 1. Email the listing owner (approval or rejection) ─────────────
-      const sellerEmailData = isApproved
-        ? listingApprovedEmail({ name: listing.contact_name, title: listing.title, listingId: listing.id })
-        : listingRejectedEmail({ name: listing.contact_name, title: listing.title })
+    if (listing && status === 'rejected') {
+      await sendEmail({
+        to: listing.contact_email,
+        ...listingRejectedEmail({ name: listing.contact_name, title: listing.title }),
+      }).catch(e => console.error('[admin/listings] seller email failed:', e))
 
-      await sendEmail({ to: listing.contact_email, ...sellerEmailData }).catch(e =>
-        console.error('[admin/listings] seller email failed:', e)
-      )
-
-      // In-app notification to listing owner
       if (listing.user_id) {
         await createNotification({
           userId: listing.user_id,
-          type:   isApproved ? 'listing_approved' : 'listing_rejected',
-          title:  isApproved
-            ? `Your listing "${listing.title}" is live!`
-            : `Your listing "${listing.title}" was not approved`,
-          body:   isApproved
-            ? 'Buyers can now find and contact you through your listing.'
-            : 'Please review our listing guidelines and resubmit.',
-          link:   isApproved ? `/listing/${listing.id}` : `/dashboard`,
+          type:   'listing_rejected',
+          title:  `Your listing "${listing.title}" was not approved`,
+          body:   'Please review our listing guidelines and resubmit.',
+          link:   '/dashboard',
         }).catch(e => console.error('[admin/listings] notification failed:', e))
       }
-
-      // ── 2. If approved: notify seekers with active requests at this airport ──
-      if (isApproved && listing.airport_code) {
-        const { data: activeRequests } = await supabaseAdmin
-          .from('hangar_requests')
-          .select('contact_name, contact_email')
-          .eq('airport_code', listing.airport_code)
-          .eq('status', 'active')
-
-        if (activeRequests && activeRequests.length > 0) {
-          // Find unsubscribe tokens for these emails (best-effort)
-          const emails = activeRequests.map(r => r.contact_email)
-          const { data: subs } = await supabaseAdmin
-            .from('email_subscribers')
-            .select('email, unsubscribe_token')
-            .in('email', emails)
-            .is('unsubscribed_at', null)
-
-          const tokenMap = Object.fromEntries((subs ?? []).map(s => [s.email, s.unsubscribe_token]))
-
-          for (const req of activeRequests) {
-            const unsubToken = tokenMap[req.contact_email] ?? 'unsubscribe'
-            const { subject, html } = newListingAtAirportEmail({
-              seekerName:   req.contact_name,
-              airportCode:  listing.airport_code,
-              airportName:  listing.airport_name ?? listing.airport_code,
-              listingTitle: listing.title,
-              listingId:    listing.id,
-              listingType:  listing.listing_type ?? 'lease',
-              price:        listing.price,
-              unsubToken,
-            })
-            await sendEmail({ to: req.contact_email, subject, html }).catch(e =>
-              console.error('[admin/listings] seeker alert failed:', e)
-            )
-          }
-          console.log(`[admin/listings] notified ${activeRequests.length} seekers at ${listing.airport_code}`)
-        }
-      }
-
-      // ── 3. If approved: notify buyers whose home airport is within 50mi ──
-      if (isApproved && listing.latitude != null && listing.longitude != null) {
-        void notifyBuyersOfNewListing(listing.id)
-          .catch(e => console.error('[admin/listings] nearby-buyer alert failed:', e))
-      }
     }
+    // status 'pending' (unpublish back to the review queue) is silent.
 
     return NextResponse.json({ success: true })
   } catch {

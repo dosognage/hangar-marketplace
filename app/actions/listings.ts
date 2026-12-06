@@ -8,11 +8,13 @@
  */
 
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { createServerClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { resolveBrokerProfileId } from '@/lib/auth-broker'
 import { parseLeaseTerm } from '@/lib/leaseTerm'
+import { notifyAdminsOfNewListing } from '@/lib/adminAlerts'
 
 // Accept literal 0 for optional numeric fields (HOA, tax). Empty string → null.
 function parseOptionalNumber(raw: FormDataEntryValue | null): number | null {
@@ -103,7 +105,7 @@ export async function updateListing(
   // Use the admin client so RLS doesn't hide rows from non-owner brokers.
   const { data: existing } = await supabaseAdmin
     .from('listings')
-    .select('id, user_id, status, broker_profile_id')
+    .select('id, user_id, status, broker_profile_id, listing_fee_paid, trial_listing')
     .eq('id', listingId)
     .single()
 
@@ -143,6 +145,10 @@ export async function updateListing(
   // (already loaded above). Defense in depth.
   const saveMode = formData.get('save_mode') as string | null
   const isBroker = !!userBrokerProfileId
+  const paidLive = !isBroker
+    && existing.status === 'approved'
+    && existing.listing_fee_paid === true
+    && existing.trial_listing !== true
 
   let nextStatus: string
   if (existing.status === 'draft') {
@@ -158,8 +164,10 @@ export async function updateListing(
       nextStatus = 'draft'
     }
   } else {
-    // Broker edits stay approved. Everyone else bounces to pending.
-    nextStatus = isBroker ? existing.status : 'pending'
+    // Broker edits stay approved, and so do edits to a live paid listing (the
+    // fee is the vetting; the admin gets a heads up with an Unpublish button
+    // instead). Free trial listings and anything not yet live bounce to pending.
+    nextStatus = isBroker || paidLive ? existing.status : 'pending'
   }
 
   // Amenities come in as a JSON-encoded string from a hidden field.
@@ -247,6 +255,15 @@ export async function updateListing(
   // assigned brokers. We've already done our own auth check above.
   const { error } = await supabaseAdmin.from('listings').update(updates).eq('id', listingId)
   if (error) return { error: error.message }
+
+  // The listing stayed live without review, so tell the admin what changed
+  // hands. after() keeps the function alive past the redirect.
+  if (paidLive) {
+    after(() =>
+      notifyAdminsOfNewListing(listingId, { edited: true })
+        .catch(e => console.error('[updateListing] admin edit alert failed:', e)),
+    )
+  }
 
   revalidatePath('/broker/dashboard')
   revalidatePath('/dashboard')

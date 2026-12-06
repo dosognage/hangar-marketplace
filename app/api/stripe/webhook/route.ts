@@ -2,8 +2,9 @@ import { NextRequest, NextResponse, after } from 'next/server'
 import Stripe from 'stripe'
 import { getStripe, SPONSOR_TIERS, HOST_TIERS, type HostTier } from '@/lib/stripe'
 import { supabaseAdmin } from '@/lib/supabase-admin'
-import { sendEmail, newRequestAtAirportEmail } from '@/lib/email'
+import { sendEmail, newRequestAtAirportEmail, listingSubmittedEmail } from '@/lib/email'
 import { notifyAdminsOfNewListing } from '@/lib/adminAlerts'
+import { announceListingLive } from '@/lib/listingGoLive'
 
 /**
  * Allowed sponsorship durations, derived from the canonical tier list.
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
       }
       payment_status?: string
       customer?: string | null
+      payment_intent?: string | { id: string } | null
     }
 
     const { request_id, is_priority, type, listing_id, duration_days } = session.metadata ?? {}
@@ -127,31 +129,55 @@ export async function POST(req: NextRequest) {
     }
 
     // ── Listing fee payment ──────────────────────────────────────────────────
+    // A paid listing goes live on payment: the fee is the vetting. The one
+    // exception is a payment Stripe Radar rates elevated or highest risk (or
+    // one we could not check), which stays hidden in the review queue, since
+    // a $25 fee is cheap for someone running a deposit scam on a stolen card.
     if (type === 'listing_fee' && listing_id && session.payment_status === 'paid') {
+      const paymentIntentId =
+        typeof session.payment_intent === 'string' ? session.payment_intent
+        : session.payment_intent?.id ?? null
+      const heldReason = await listingFeeHoldReason(paymentIntentId)
+      const publish = heldReason === null
+
       const { data: moved, error: feeError } = await supabaseAdmin
         .from('listings')
         .update({
-          listing_fee_paid: true,
-          status: 'pending',  // move from pending_payment → pending (awaiting admin review)
+          listing_fee_paid:  true,
+          status:            publish ? 'approved' : 'pending',
+          auto_published_at: publish ? new Date().toISOString() : null,
         })
         .eq('id', listing_id)
         .eq('status', 'pending_payment')
-        .select('id')
+        .select('id, contact_name, contact_email, title, airport_code')
 
       if (feeError) {
         console.error('[webhook] Failed to activate listing after fee payment:', feeError.message)
         return NextResponse.json({ error: 'DB update failed' }, { status: 500 })
       }
-      console.log(`[webhook] Listing ${listing_id} fee paid — moved to pending review`)
+      console.log(publish
+        ? `[webhook] Listing ${listing_id} fee paid, published`
+        : `[webhook] Listing ${listing_id} fee paid, held for review: ${heldReason}`)
 
-      // The listing just entered the admin review queue. Only announce it when
-      // this event actually moved the row, so a Stripe retry stays quiet.
-      // after() keeps the function alive past the 200 so the email leaves.
-      if (moved && moved.length > 0) {
-        after(() =>
-          notifyAdminsOfNewListing(listing_id)
+      // Only announce when this event actually moved the row, so a Stripe
+      // retry stays quiet. after() keeps the function alive past the 200 so
+      // the emails leave.
+      const row = moved?.[0]
+      if (row) {
+        after(async () => {
+          if (publish) {
+            // Seller "you're live" email, seekers at the airport, nearby buyers.
+            await announceListingLive(listing_id)
+              .catch(e => console.error('[webhook] go-live announce failed:', e))
+          } else {
+            await sendEmail({
+              to: row.contact_email,
+              ...listingSubmittedEmail({ name: row.contact_name, title: row.title, airportCode: row.airport_code }),
+            }).catch(e => console.error('[webhook] seller under-review email failed:', e))
+          }
+          await notifyAdminsOfNewListing(listing_id, publish ? {} : { heldReason })
             .catch(e => console.error('[webhook] admin notify failed:', e))
-        )
+        })
       }
     }
 
@@ -354,4 +380,27 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ received: true })
+}
+
+/**
+ * Why a paid listing should wait for admin review instead of going live,
+ * or null to publish. Reads Stripe Radar's risk rating on the charge.
+ * 'normal', 'not_assessed' and 'unknown' publish; 'elevated' and 'highest'
+ * hold. If the lookup itself fails we hold too: the admin gets an email
+ * either way, and a held listing costs a click while a scam costs trust.
+ */
+async function listingFeeHoldReason(paymentIntentId: string | null): Promise<string | null> {
+  if (!paymentIntentId) return 'the payment could not be matched to a Stripe charge for the risk check'
+  try {
+    const pi = await getStripe().paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] })
+    const charge = pi.latest_charge && typeof pi.latest_charge !== 'string' ? pi.latest_charge as Stripe.Charge : null
+    const risk = charge?.outcome?.risk_level ?? 'unknown'
+    if (risk === 'elevated' || risk === 'highest') {
+      return `Stripe rated the payment ${risk} risk`
+    }
+    return null
+  } catch (e) {
+    console.error('[webhook] Radar risk lookup failed:', e)
+    return 'the Stripe risk check could not run'
+  }
 }

@@ -117,7 +117,7 @@ async function createListingFeeCheckout(
       type:       'listing_fee',
       listing_id: listingId,
     },
-    success_url: `${siteUrl}/submit/success`,
+    success_url: `${siteUrl}/submit/success?listing=${listingId}`,
     cancel_url:  `${siteUrl}/`,
   })
 

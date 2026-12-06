@@ -12,10 +12,18 @@
 import { supabaseAdmin } from './supabase-admin'
 import { listAllAuthUsers } from './authUsers'
 import { adminEmailList, adminAlertEmailList } from './auth-admin'
-import { sendEmail, newListingAdminEmail } from './email'
+import { sendEmail, newListingAdminEmail, type AdminListingAlertKind } from './email'
 import { createNotification } from './notifications'
 
 const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US')
+
+const BELL_TITLE: Record<AdminListingAlertKind, string> = {
+  review:      'Listing waiting for review',
+  held:        'Paid listing held for review',
+  broker_live: 'New broker listing is live',
+  paid_live:   'New paid listing is live',
+  paid_edited: 'Live listing edited',
+}
 
 /**
  * Resolve ADMIN_EMAILS addresses to auth user ids so the admin's bell gets
@@ -40,11 +48,18 @@ export async function adminUserIdsByEmail(adminEmails: string[]): Promise<Map<st
 
 /**
  * Email every admin (and ping their bell) about a listing that just became
- * reviewable (status pending) or went live from a broker (status approved).
- * Reads the row fresh so the Stripe webhook and the submit action can both
- * call it with nothing but the id.
+ * reviewable (status pending), went live (a broker's on submit, a paid one
+ * on payment), or was edited while live. Reads the row fresh so the Stripe
+ * webhook, the submit action and the edit action can all call it with
+ * nothing but the id.
+ *
+ * opts.heldReason: a paid listing the webhook held for review, and why.
+ * opts.edited:     the seller edited a paid listing that stayed live.
  */
-export async function notifyAdminsOfNewListing(listingId: string): Promise<void> {
+export async function notifyAdminsOfNewListing(
+  listingId: string,
+  opts: { heldReason?: string; edited?: boolean } = {},
+): Promise<void> {
   // Email goes to the alert inbox; the bell goes to the admin login accounts.
   const adminEmails = adminEmailList()
   const alertEmails = adminAlertEmailList()
@@ -86,7 +101,12 @@ export async function notifyAdminsOfNewListing(listingId: string): Promise<void>
     listing.listing_fee_paid  ? `${money(Number(listing.listing_fee_amount ?? 0))} listing fee paid` :
     'Listing fee not paid yet'
 
-  const needsReview = listing.status === 'pending'
+  const kind: AdminListingAlertKind =
+    opts.edited                  ? 'paid_edited' :
+    listing.status === 'pending' ? (opts.heldReason ? 'held' : 'review') :
+    listing.broker_profile_id    ? 'broker_live' :
+    listing.listing_fee_paid     ? 'paid_live'   : 'broker_live'
+  const needsReview = kind === 'review' || kind === 'held'
 
   const { subject, html } = newListingAdminEmail({
     listingId:    listing.id,
@@ -102,7 +122,8 @@ export async function notifyAdminsOfNewListing(listingId: string): Promise<void>
     contactEmail: listing.contact_email,
     listedBy,
     feeLabel,
-    needsReview,
+    kind,
+    heldReason:   opts.heldReason,
   })
 
   const bodyLine = `${listing.title} at ${listing.airport_code} (${listing.city}, ${listing.state}). ${priceLabel}.`
@@ -118,7 +139,7 @@ export async function notifyAdminsOfNewListing(listingId: string): Promise<void>
       createNotification({
         userId: uid,
         type:   'listing_submitted',
-        title:  needsReview ? 'Listing waiting for review' : 'New broker listing is live',
+        title:  BELL_TITLE[kind],
         body:   bodyLine,
         link:   needsReview ? '/admin' : `/listing/${listing.id}`,
       }).catch(e => console.error('[adminAlerts] notify to', email, 'failed:', e)),

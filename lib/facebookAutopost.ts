@@ -23,9 +23,16 @@ const PHOTO_BUCKET = 'listing-photos'
 const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'https://hangarmarketplace.com'
 
 const LISTING_FIELDS =
-  'id, title, created_at, property_type, listing_type, airport_name, airport_code, city, state, square_feet, door_width, door_height, hangar_depth, bedrooms, bathrooms, home_sqft, lot_acres, runway_length_ft, runway_surface, hoa_monthly, asking_price, monthly_lease, broker_profile_id'
+  'id, title, created_at, property_type, listing_type, airport_name, airport_code, city, state, square_feet, door_width, door_height, hangar_depth, bedrooms, bathrooms, home_sqft, lot_acres, runway_length_ft, runway_surface, hoa_monthly, asking_price, monthly_lease, broker_profile_id, auto_published_at'
 
-type ListingRow = CaptionListing & { title: string; created_at: string; broker_profile_id: string | null }
+type ListingRow = CaptionListing & { title: string; created_at: string; broker_profile_id: string | null; auto_published_at?: string | null }
+
+/**
+ * A paid listing that went live on payment, with no admin review, waits this
+ * long before it can reach the Page, so the admin can unpublish a bad one
+ * first. Approving it in admin clears auto_published_at and lifts the wait.
+ */
+const AUTO_PUBLISH_HOLD_MS = 24 * 60 * 60 * 1000
 type LedgerRow  = { listing_id: string; status: string; attempts: number }
 
 export type PlannedPost = {
@@ -97,7 +104,10 @@ export async function planNextFacebookPost(): Promise<PlannedPost | null> {
     .order('created_at', { ascending: false })
     .limit(200)
   if (error) throw new Error(`listing query failed: ${error.message}`)
-  const rows = (listings ?? []) as unknown as ListingRow[]
+  const holdCutoff = Date.now() - AUTO_PUBLISH_HOLD_MS
+  const rows = ((listings ?? []) as unknown as ListingRow[]).filter(r =>
+    !r.auto_published_at || Date.parse(r.auto_published_at) <= holdCutoff,
+  )
   if (rows.length === 0) return null
 
   const { data: ledger, error: ledgerErr } = await supabaseAdmin

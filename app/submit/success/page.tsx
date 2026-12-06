@@ -12,11 +12,13 @@ export const metadata: Metadata = {
 }
 
 type Props = {
-  searchParams: Promise<{ photos?: string }>
+  searchParams: Promise<{ photos?: string; listing?: string }>
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export default async function SubmitSuccessPage({ searchParams }: Props) {
-  const { photos } = await searchParams
+  const { photos, listing: listingParam } = await searchParams
   const photoCount = parseInt(photos ?? '0', 10)
 
   const supabase = await createServerClient()
@@ -24,9 +26,42 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
   // Source from broker_profiles, not user_metadata.
   const isBroker = await isVerifiedBroker(user)
 
+  // Stripe sends paid sellers back with ?listing=<id>. Paid listings go live
+  // on payment, so read where this one actually is: live, still waiting on
+  // the payment webhook (usually seconds), or held for review.
+  let paidStatus: 'live' | 'confirming' | 'review' | null = null
+  let paidListingId: string | null = null
+  if (!isBroker && user && listingParam && UUID_RE.test(listingParam)) {
+    const { data: row } = await supabase
+      .from('listings')
+      .select('id, status')
+      .eq('id', listingParam)
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (row) {
+      paidListingId = row.id
+      paidStatus =
+        row.status === 'approved'        ? 'live' :
+        row.status === 'pending_payment' ? 'confirming' : 'review'
+    }
+  }
+
   const dashboardHref = isBroker ? '/broker/dashboard' : '/dashboard'
 
-  const steps = isBroker
+  const paidLiveSteps = [
+    { icon: <Zap size={18} />, title: 'Live now', desc: 'Your listing fee covers publishing, so pilots searching your airport can find it right away.' },
+    { icon: <CheckCircle size={18} />, title: 'Confirmation email', desc: "We've emailed you a link to your listing. Inquiries arrive by email and in your dashboard." },
+    { icon: <ClipboardList size={18} />, title: 'Edit anytime', desc: 'Update photos, pricing, and details from your dashboard. Your listing stays live while you edit.' },
+  ]
+  const confirmingSteps = [
+    { icon: <Zap size={18} />, title: 'Going live', desc: 'Your listing goes live as soon as Stripe confirms the payment, usually within a minute.' },
+    { icon: <CheckCircle size={18} />, title: 'Confirmation email', desc: "You'll get an email with a link the moment it's up." },
+    { icon: <ClipboardList size={18} />, title: 'Edit anytime', desc: 'Update photos, pricing, and details from your dashboard.' },
+  ]
+
+  const steps = paidStatus === 'live' ? paidLiveSteps
+    : paidStatus === 'confirming' ? confirmingSteps
+    : isBroker
     ? [
         { icon: <Zap size={18} />, title: 'Live immediately', desc: 'As a verified broker your listing is approved automatically — pilots can find it right now.' },
         { icon: <Search size={18} />, title: 'Pilots find you', desc: 'Anyone searching at your airport will see your listing in results.' },
@@ -50,10 +85,16 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
       </div>
 
       <h1 style={{ margin: '0 0 0.75rem', fontSize: '1.75rem', color: '#111827', fontWeight: '800' }}>
-        {isBroker ? 'Listing is live!' : 'Listing submitted!'}
+        {isBroker || paidStatus === 'live' ? 'Listing is live!'
+          : paidStatus === 'confirming' ? 'Payment received!'
+          : 'Listing submitted!'}
       </h1>
       <p style={{ margin: '0 0 2rem', color: '#6b7280', fontSize: '1rem', lineHeight: 1.6 }}>
-        {isBroker
+        {paidStatus === 'live'
+          ? 'Thanks for your payment. Your listing is now live on Hangar Marketplace and pilots can find it immediately.'
+          : paidStatus === 'confirming'
+          ? "Thanks for your payment. We're confirming it with Stripe now, and your listing goes live the moment it clears."
+          : isBroker
           ? `Your listing is now live on Hangar Marketplace${photoCount > 0 ? ` with ${photoCount} photo${photoCount !== 1 ? 's' : ''}` : ''}. Pilots can find it immediately.`
           : `${photoCount > 0 ? `Your listing has been submitted with ${photoCount} photo${photoCount !== 1 ? 's' : ''}. ` : 'Your listing has been submitted. '}Our team will review it and it will go live typically within 24 hours. You'll receive an email confirmation once it's approved.`
         }
@@ -98,6 +139,20 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
       </div>
 
       <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+        {paidStatus === 'live' && paidListingId && (
+          <Link
+            href={`/listing/${paidListingId}`}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+              padding: '0.65rem 1.35rem',
+              backgroundColor: '#16a34a', color: 'white',
+              borderRadius: '8px', textDecoration: 'none',
+              fontWeight: '600', fontSize: '0.9rem',
+            }}
+          >
+            View your listing <ArrowRight size={15} />
+          </Link>
+        )}
         <Link
           href={dashboardHref}
           style={{

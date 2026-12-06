@@ -126,6 +126,10 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
 
   // Drafts get Save as Draft + Publish buttons. Non-drafts just get Save changes.
   const isDraft = listing.status === 'draft'
+  // Mirrors updateListing: broker listings and live paid listings keep their
+  // status on save; everything else goes back to pending review.
+  const staysLiveOnSave = listing.status === 'approved'
+    && (!!listing.broker_profile_id || (listing.listing_fee_paid === true && listing.trial_listing !== true))
 
   // ── Airport map / pin state ─────────────────────────────────────────────
   // hangarLat/Lng = the pin position on the airport diagram (most precise).
@@ -235,7 +239,9 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
       <Link href="/broker/dashboard" style={backLink}>← Back to dashboard</Link>
       <h1 style={{ margin: '1rem 0 0.25rem' }}>Edit Listing</h1>
       <p style={{ color: '#6b7280', marginTop: 0, marginBottom: '1.5rem', fontSize: '0.875rem' }}>
-        Saving will reset your listing to <strong>pending review</strong> so the admin can approve your changes.
+        {staysLiveOnSave
+          ? <>Your listing stays <strong>live</strong> while you edit. Changes show up as soon as you save.</>
+          : <>Saving will reset your listing to <strong>pending review</strong> so the admin can approve your changes.</>}
       </p>
 
       {state2?.error && <div style={errorBox}>{state2.error}</div>}

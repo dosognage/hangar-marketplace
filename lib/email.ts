@@ -518,10 +518,10 @@ export function listingApprovedEmail(opts: {
   return {
     subject: `Your listing is now live: ${title}`,
     html: modernLayout({
-      preheader: `${title} is approved and visible to pilots searching your area.`,
-      eyebrow:   'Approved',
+      preheader: `${title} is live and visible to pilots searching your area.`,
+      eyebrow:   'Live',
       title:     'Your listing is live',
-      subtitle:  `Great news ${name}. ${title} just cleared review and is visible to pilots searching your area.`,
+      subtitle:  `Great news ${name}. ${title} is live and visible to pilots searching your area.`,
       heroCaption: 'LIVE',
       heroGradient: 'linear-gradient(135deg,#14532d 0%,#16a34a 60%,#86efac 100%)',
       sections: [{
@@ -539,7 +539,7 @@ export function listingApprovedEmail(opts: {
         href:  listingUrl,
       },
       secondaryCta: { label: 'Edit listing', href: `${SITE_URL}/listing/${listingId}/edit` },
-      footerIntro: `You're getting this because your listing was just approved on Hangar Marketplace.`,
+      footerIntro: `You're getting this because your listing just went live on Hangar Marketplace.`,
     }),
   }
 }
@@ -697,9 +697,18 @@ export function newBrokerApplicationEmail(opts: {
 }
 
 /**
- * Admin-facing: a listing was submitted for review or, for a verified
- * broker, went live on submit. One email per ADMIN_EMAILS address.
+ * What an admin listing alert is about. Paid listings go live on payment,
+ * so most alerts are heads ups with an Unpublish button rather than to-dos.
+ *   review      : trial listing waiting in the review queue
+ *   held        : paid, but held for review (Stripe flagged the payment, or
+ *                 the risk check could not run)
+ *   broker_live : a verified broker's listing went live on submit
+ *   paid_live   : a paid listing went live on payment without review
+ *   paid_edited : the seller edited a paid listing that stays live
  */
+export type AdminListingAlertKind = 'review' | 'held' | 'broker_live' | 'paid_live' | 'paid_edited'
+
+/** Admin-facing: a listing needs review, went live, or was edited while live. */
 export function newListingAdminEmail(opts: {
   listingId:    string
   title:        string
@@ -713,12 +722,13 @@ export function newListingAdminEmail(opts: {
   contactName:  string
   contactEmail: string
   listedBy:     string   // "Mandy Chiota, EG Realty (verified broker)" or "Private seller"
-  feeLabel:     string   // "Broker listing, no fee" / "Free trial listing" / "$49 listing fee paid"
-  needsReview:  boolean  // true = status pending (admin must approve); false = already live
+  feeLabel:     string   // "Broker listing, no fee" / "Free trial listing" / "$25 listing fee paid"
+  kind:         AdminListingAlertKind
+  heldReason?:  string   // kind 'held': why, as a clause ("Stripe rated the payment elevated risk")
 }): { subject: string; html: string } {
   const {
     listingId, title, propertyType, listingType, airportCode, airportName,
-    city, state, priceLabel, contactName, contactEmail, listedBy, feeLabel, needsReview,
+    city, state, priceLabel, contactName, contactEmail, listedBy, feeLabel, kind, heldReason,
   } = opts
 
   const propertyLabel =
@@ -745,34 +755,86 @@ export function newListingAdminEmail(opts: {
         <td style="padding:8px 0;font-size:14px;color:#0f172a;font-weight:500;${i === arr.length - 1 ? '' : 'border-bottom:1px solid #f1f5f9;'}">${htmlEscape(String(value))}</td>
       </tr>`).join('')
 
-  const listingUrl = `${SITE_URL}/listing/${listingId}`
-  const adminUrl   = `${SITE_URL}/admin`
+  const listingUrl   = `${SITE_URL}/listing/${listingId}`
+  const adminUrl     = `${SITE_URL}/admin`
+  const unpublishUrl = `${SITE_URL}/admin/listings/${listingId}/unpublish`
+
+  const blue  = 'linear-gradient(135deg,#0c4a6e 0%,#2563eb 55%,#93c5fd 100%)'
+  const green = 'linear-gradient(135deg,#064e3b 0%,#059669 55%,#6ee7b7 100%)'
+  const amber = 'linear-gradient(135deg,#78350f 0%,#d97706 55%,#fcd34d 100%)'
+
+  const copy: Record<AdminListingAlertKind, {
+    subject: string; preheader: string; heading: string; subtitle: string
+    caption: string; gradient: string
+    cta: { label: string; href: string }; secondary?: { label: string; href: string }
+  }> = {
+    review: {
+      subject:   `Listing waiting for review: ${title}`,
+      preheader: `${title} at ${airportCode} is waiting for your approval.`,
+      heading:   'Listing waiting for review',
+      subtitle:  `${contactName} submitted "${title}" at ${airportCode}. It stays hidden until you approve it from the admin panel.`,
+      caption:   'REVIEW',
+      gradient:  blue,
+      cta:       { label: 'Review in admin panel', href: adminUrl },
+    },
+    held: {
+      subject:   `Paid listing held for review: ${title}`,
+      preheader: `${title} at ${airportCode} is paid but held for your review.`,
+      heading:   'Paid listing held for review',
+      subtitle:  `${contactName} paid the listing fee for "${title}" at ${airportCode}, but ${heldReason ?? 'the payment needs a second look'}. It stays hidden until you approve it from the admin panel.`,
+      caption:   'HELD',
+      gradient:  amber,
+      cta:       { label: 'Review in admin panel', href: adminUrl },
+      secondary: { label: 'Preview the listing', href: listingUrl },
+    },
+    broker_live: {
+      subject:   `New broker listing is live: ${title}`,
+      preheader: `${title} at ${airportCode} just went live from a verified broker.`,
+      heading:   'New broker listing is live',
+      subtitle:  `${listedBy} published "${title}" at ${airportCode}. Broker listings go live without review, so this is a heads up, not a to-do.`,
+      caption:   'LIVE',
+      gradient:  green,
+      cta:       { label: 'View the listing', href: listingUrl },
+      secondary: { label: 'Open admin panel', href: adminUrl },
+    },
+    paid_live: {
+      subject:   `New paid listing is live: ${title}`,
+      preheader: `${title} at ${airportCode} went live on payment. Unpublish it if anything looks off.`,
+      heading:   'New paid listing is live',
+      subtitle:  `${contactName} paid the listing fee, so "${title}" at ${airportCode} went live without review. Give it a look. If anything is off, unpublish it and it goes back to your review queue. It will not reach the Facebook Page for at least 24 hours.`,
+      caption:   'LIVE',
+      gradient:  green,
+      cta:       { label: 'View the listing', href: listingUrl },
+      secondary: { label: 'Unpublish', href: unpublishUrl },
+    },
+    paid_edited: {
+      subject:   `Live listing edited: ${title}`,
+      preheader: `${contactName} edited ${title} at ${airportCode}. It stayed live.`,
+      heading:   'Live listing edited',
+      subtitle:  `${contactName} edited "${title}" at ${airportCode}. Paid listings stay live while the seller edits them, so this is a heads up. If the changes are a problem, unpublish it.`,
+      caption:   'EDITED',
+      gradient:  blue,
+      cta:       { label: 'View the listing', href: listingUrl },
+      secondary: { label: 'Unpublish', href: unpublishUrl },
+    },
+  }
+  const c = copy[kind]
 
   return {
-    subject: needsReview
-      ? `Listing waiting for review: ${title}`
-      : `New broker listing is live: ${title}`,
+    subject: c.subject,
     html: modernLayout({
-      preheader: needsReview
-        ? `${title} at ${airportCode} is waiting for your approval.`
-        : `${title} at ${airportCode} just went live from a verified broker.`,
-      eyebrow:   'Admin inbox',
-      title:     needsReview ? 'Listing waiting for review' : 'New broker listing is live',
-      subtitle:  needsReview
-        ? `${contactName} submitted "${title}" at ${airportCode}. It stays hidden until you approve it from the admin panel.`
-        : `${listedBy} published "${title}" at ${airportCode}. Broker listings go live without review, so this is a heads up, not a to-do.`,
-      heroCaption:  needsReview ? 'REVIEW' : 'LIVE',
-      heroGradient: needsReview
-        ? 'linear-gradient(135deg,#0c4a6e 0%,#2563eb 55%,#93c5fd 100%)'
-        : 'linear-gradient(135deg,#064e3b 0%,#059669 55%,#6ee7b7 100%)',
+      preheader:    c.preheader,
+      eyebrow:      'Admin inbox',
+      title:        c.heading,
+      subtitle:     c.subtitle,
+      heroCaption:  c.caption,
+      heroGradient: c.gradient,
       sections: [{
         title: 'Listing',
         html:  `<table width="100%" cellpadding="0" cellspacing="0">${rowsHtml}</table>`,
       }],
-      cta: needsReview
-        ? { label: 'Review in admin panel', href: adminUrl }
-        : { label: 'View the listing',      href: listingUrl },
-      secondaryCta: needsReview ? undefined : { label: 'Open admin panel', href: adminUrl },
+      cta:          c.cta,
+      secondaryCta: c.secondary,
       footerIntro: `You're getting this because you're on the Hangar Marketplace admin alert list.`,
     }),
   }
