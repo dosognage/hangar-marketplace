@@ -59,6 +59,13 @@ export default function ListingFitWidget({
   // Verdict variants — pick a colored chip + body text
   const meta = (() => {
     if (verdict.fits === 'unknown') return null
+    if (verdict.fits === 'yes' && verdict.missing.length > 0) {
+      return {
+        label:  'Likely fits',
+        chip:   { bg: '#e0f2fe', text: '#075985', border: '#7dd3fc' },
+        body:   `Your ${aircraft.common_name} clears the dimensions this listing gives with our standard clearance buffers. The listing does not include the ${joinWords(verdict.missing)}, so confirm ${verdict.missing.length === 1 ? 'it' : 'them'} with the seller.`,
+      }
+    }
     if (verdict.fits === 'yes') {
       return {
         label:  'Fits with room to spare',
@@ -67,10 +74,13 @@ export default function ListingFitWidget({
       }
     }
     if (verdict.fits === 'tight') {
+      const unlisted = verdict.missing.length > 0
+        ? ` The listing does not include the ${joinWords(verdict.missing)}.`
+        : ''
       return {
         label:  'Tight fit',
         chip:   { bg: '#fef3c7', text: '#92400e', border: '#fcd34d' },
-        body:   `Your ${aircraft.common_name} fits but with minimal clearance: ${verdict.reasons.join('; ')}.`,
+        body:   `Your ${aircraft.common_name} fits but with minimal clearance: ${verdict.reasons.join('; ')}.${unlisted}`,
       }
     }
     return {
@@ -145,4 +155,10 @@ const ctaStyle: React.CSSProperties = {
   fontWeight: 600,
   color: '#2563eb',
   textDecoration: 'none',
+}
+
+/** ["door width", "hangar depth"] → "door width and hangar depth". */
+function joinWords(words: string[]): string {
+  if (words.length <= 1) return words[0] ?? ''
+  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 }

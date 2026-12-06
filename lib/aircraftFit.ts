@@ -23,11 +23,14 @@ export type HangarDims = {
   hangar_depth: number | null
 }
 
+/** Hangar dimensions the listing leaves blank, in plain words ("door width"). */
+export type MissingDim = 'door width' | 'door height' | 'hangar depth'
+
 export type FitVerdict =
   | { fits: 'unknown' }                   // missing dims on the listing
   | { fits: 'no'; reasons: string[] }
-  | { fits: 'tight'; reasons: string[] }  // fits but with very little clearance
-  | { fits: 'yes' }
+  | { fits: 'tight'; reasons: string[]; missing: MissingDim[] }  // fits but with very little clearance
+  | { fits: 'yes'; missing: MissingDim[] }  // fits on every dimension the listing gives
 
 const DEFAULT_BUFFERS = {
   wingspan_ft: 3,   // taxi clearance side-to-side
@@ -90,9 +93,16 @@ export function checkFit(
     }
   }
 
+  // A blank dimension cannot be checked, so a "fits" verdict only covers the
+  // dimensions the listing gives. Callers say which ones were missing.
+  const missing: MissingDim[] = []
+  if (hangar.door_width == null)   missing.push('door width')
+  if (hangar.door_height == null)  missing.push('door height')
+  if (hangar.hangar_depth == null) missing.push('hangar depth')
+
   if (reasons.length > 0) return { fits: 'no', reasons }
-  if (tightReasons.length > 0) return { fits: 'tight', reasons: tightReasons }
-  return { fits: 'yes' }
+  if (tightReasons.length > 0) return { fits: 'tight', reasons: tightReasons, missing }
+  return { fits: 'yes', missing }
 }
 
 /**
