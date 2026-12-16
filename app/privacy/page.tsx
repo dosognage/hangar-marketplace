@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'How Hangar Marketplace collects, uses, and protects your personal information.',
 }
 
-const EFFECTIVE_DATE = 'September 14, 2026'
+const EFFECTIVE_DATE = 'December 16, 2026'
 const CONTACT_EMAIL  = 'hello@hangarmarketplace.com'
 const SITE_NAME      = 'Hangar Marketplace'
 const SITE_URL       = 'https://hangarmarketplace.com'
@@ -39,8 +39,8 @@ export default function PrivacyPage() {
           <li><strong>Mobile app</strong>: if you allow it, the Hangar Marketplace app uses your device location only to center the map; it is not stored or sent to us. Photos you choose from your library are uploaded only when you attach them to a listing or profile.</li>
           <li><strong>Payment information</strong>: when you make a purchase, payment is processed by Stripe. We do not store card numbers or full payment details on our servers. We retain a Stripe customer ID and transaction records.</li>
           <li><strong>Marketing consent</strong>: email address, timestamp, IP address, and source page when you subscribe to marketing emails. This data is retained as proof of consent as required by GDPR and CASL.</li>
-          <li><strong>Usage data</strong>: pages visited, browser type, device type, and referring URL, collected via standard server logs and analytics.</li>
-          <li><strong>Cookies</strong>: session cookies used for authentication. We do not use third-party tracking or advertising cookies.</li>
+          <li><strong>Usage data</strong>: pages visited, browser type, device type, and referring URL, collected via standard server logs and Google Analytics.</li>
+          <li><strong>Cookies and pixels</strong>: session cookies used for authentication, Google Analytics cookies, and the Meta Pixel, all described in section 9.</li>
         </ul>
       </Section>
 
@@ -50,6 +50,7 @@ export default function PrivacyPage() {
           <li>To process payments and manage subscriptions via Stripe.</li>
           <li>To send transactional emails (listing confirmations, inquiry notifications, request replies).</li>
           <li>To send marketing emails approximately once per month, only where you have given explicit consent and only until you unsubscribe.</li>
+          <li>To measure whether our advertising on Facebook and Instagram works, and to show those ads to people likely to be interested in hangars.</li>
           <li>To detect fraud and maintain the security of our platform.</li>
           <li>To comply with legal obligations.</li>
         </ul>
@@ -89,10 +90,13 @@ export default function PrivacyPage() {
           <li><strong>Supabase</strong>: our database and authentication provider, hosted in the United States.</li>
           <li><strong>Resend</strong>: our transactional and marketing email provider.</li>
           <li><strong>Vercel</strong>: our hosting provider, which may process server logs.</li>
+          <li><strong>Google</strong>: Google Analytics, which measures how the site is used.</li>
+          <li><strong>Meta Platforms</strong>: the Meta Pixel, which measures our Facebook and Instagram advertising (see section 9).</li>
         </ul>
         <p>
-          We do not sell, rent, or trade your personal information to third parties for their
-          own marketing purposes. We do not place advertising on our platform.
+          We do not sell or rent your personal information, and we do not place advertising on
+          our platform. We advertise Hangar Marketplace on other sites, and the Meta Pixel shares
+          the browsing events described in section 9 with Meta for that purpose.
         </p>
       </Section>
 
@@ -139,10 +143,27 @@ export default function PrivacyPage() {
 
       <Section title="9. Cookies">
         <p>
-          We use session cookies solely to keep you logged in. We do not use advertising
-          cookies, cross-site tracking cookies, or third-party analytics cookies that share
-          data outside of {SITE_NAME}. You can disable cookies in your browser settings,
-          but doing so will prevent you from staying signed in.
+          We use session cookies to keep you logged in. We also use two third-party tools:
+        </p>
+        <ul style={listStyle}>
+          <li><strong>Google Analytics</strong> uses cookies to tell us which pages are visited and how people find the site.</li>
+          <li>
+            <strong>The Meta Pixel</strong>, from Meta Platforms (Facebook and Instagram), tells Meta which
+            pages you view and when you create an account, submit a listing, or pay a listing fee,
+            together with information your browser sends, such as your IP address, device type, and any
+            Meta cookies already in your browser. We use it to measure whether our Facebook and Instagram
+            ads work and to show those ads to people likely to be interested. We do not send Meta your
+            name, email address, messages, or listing details. Meta&apos;s use of this data is covered by
+            its privacy policy at{' '}
+            <a href="https://www.facebook.com/privacy/policy" style={linkStyle} target="_blank" rel="noreferrer">facebook.com/privacy/policy</a>.
+          </li>
+        </ul>
+        <p>
+          The Meta Pixel does not load if your browser sends a Global Privacy Control signal, and it
+          does not load for visitors in the European Economic Area, the United Kingdom, or
+          Switzerland. You can also limit ads based on your activity in your Facebook or Instagram ad
+          settings, or block third-party cookies in your browser. Disabling all cookies will prevent
+          you from staying signed in.
         </p>
       </Section>
 

@@ -17,6 +17,8 @@ import BugReportProvider from '@/app/components/BugReportProvider'
 import BugReportButton from '@/app/components/BugReportButton'
 import HomeAirportWidget from '@/app/components/HomeAirportWidget'
 import GoogleAnalytics from '@/app/components/GoogleAnalytics'
+import MetaPixel from '@/app/components/MetaPixel'
+import MetaPixelPageViews from '@/app/components/MetaPixelPageViews'
 import { Plane } from 'lucide-react'
 
 // The root layout reads auth cookies and queries Supabase on every request
@@ -229,6 +231,7 @@ export default async function RootLayout({
     <html lang="en">
       <head>
         <GoogleAnalytics />
+        <MetaPixel />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -483,6 +486,7 @@ export default async function RootLayout({
 
           {/* Bug report floating button — renders on every page */}
           <BugReportButton userEmail={user?.email ?? null} />
+          <MetaPixelPageViews />
 
           {/* Global chat drawer — opened via openChat() event bus */}
           {user && <ChatDrawer />}

@@ -23,6 +23,7 @@ import { createListing, getListingFeeInfo } from '@/app/actions/listing'
 import { LEASE_TERMS } from '@/lib/leaseTerm'
 import { uploadPhotos } from '@/lib/uploadPhotos'
 import AirportAutocomplete, { type AirportSuggestion } from '@/app/components/AirportAutocomplete'
+import { trackMeta } from '@/lib/meta-pixel'
 
 type AirportCoords = { lat: number; lng: number; icao: string }
 
@@ -490,6 +491,17 @@ export default function SubmitForm({
 
       const listingId = result.id
       listingCreated = true
+      // Meta: a seller just put a listing in. Sent now, while photos
+      // upload, so it lands before the browser leaves for Stripe.
+      if (!isDraft) {
+        if (result.requiresPayment) {
+          trackMeta('InitiateCheckout',
+            { value: result.amount ?? 0, currency: 'USD', content_category: 'listing_fee' },
+            { once: `checkout:${listingId}` })
+        } else {
+          trackMeta('Lead', { content_category: 'listing' }, { once: `listing:${listingId}` })
+        }
+      }
       // A retry of an earlier attempt that failed after the insert comes back
       // as the same listing. Photos it already has are kept; only upload
       // when this attempt carries more than the listing holds.

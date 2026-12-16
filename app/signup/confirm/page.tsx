@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
 import { safeNextPath } from '@/lib/safe-redirect'
+import MetaPixelEvent from '@/app/components/MetaPixelEvent'
 
 /**
  * Shown after signup when Supabase requires email confirmation.
@@ -18,6 +19,8 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
 
   return (
     <div style={{ maxWidth: '420px', margin: '4rem auto', textAlign: 'center' }}>
+      {/* Only reached right after a successful signup (app/actions/auth.ts). */}
+      <MetaPixelEvent event="CompleteRegistration" once="signup" />
       <div style={{
         backgroundColor: 'white',
         border: '1px solid #e5e7eb',

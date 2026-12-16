@@ -3,6 +3,7 @@ import { CheckCircle, ClipboardList, Search, ArrowRight, Zap } from 'lucide-reac
 import type { Metadata } from 'next'
 import { createServerClient } from '@/lib/supabase-server'
 import { isVerifiedBroker } from '@/lib/auth-broker'
+import MetaPixelEvent from '@/app/components/MetaPixelEvent'
 
 // Uses auth cookies — never prerender statically.
 export const dynamic = 'force-dynamic'
@@ -31,15 +32,17 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
   // the payment webhook (usually seconds), or held for review.
   let paidStatus: 'live' | 'confirming' | 'review' | null = null
   let paidListingId: string | null = null
+  let paidAmount = 0
   if (!isBroker && user && listingParam && UUID_RE.test(listingParam)) {
     const { data: row } = await supabase
       .from('listings')
-      .select('id, status')
+      .select('id, status, listing_fee_amount')
       .eq('id', listingParam)
       .eq('user_id', user.id)
       .maybeSingle()
     if (row) {
       paidListingId = row.id
+      paidAmount = Number(row.listing_fee_amount) || 0
       paidStatus =
         row.status === 'approved'        ? 'live' :
         row.status === 'pending_payment' ? 'confirming' : 'review'
@@ -80,6 +83,15 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
       textAlign: 'center',
       padding: '0 1rem',
     }}>
+      {/* Meta: a paid listing. Same listing id never counts twice. */}
+      {paidListingId && (paidStatus === 'live' || paidStatus === 'confirming') && (
+        <MetaPixelEvent
+          event="Purchase"
+          params={{ value: paidAmount, currency: 'USD', content_category: 'listing_fee', content_ids: [paidListingId] }}
+          once={`purchase:${paidListingId}`}
+          eventID={`purchase-${paidListingId}`}
+        />
+      )}
       <div style={{ marginBottom: '1.5rem', color: '#16a34a' }}>
         <CheckCircle size={64} strokeWidth={1.5} />
       </div>
