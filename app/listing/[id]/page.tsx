@@ -299,7 +299,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
               It exists to show you what a real hangar listing looks like: photos, specs, pricing, and more.
               Real listings from verified owners will appear just like this.{' '}
               <Link href="/submit" style={{ color: '#92400e', fontWeight: '600' }}>
-                List your hangar free →
+                List your hangar →
               </Link>
             </p>
           </div>
@@ -657,7 +657,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
             Own a hangar at this airport?
           </p>
           <p style={{ margin: '0 0 1.25rem', fontSize: '0.9rem', color: '#93c5fd', lineHeight: 1.5 }}>
-            List it for free in minutes. Real buyers are searching for hangars right now.
+            List it in minutes. Real buyers are searching for hangars right now.
           </p>
           <Link href="/submit" style={{
             display: 'inline-block',
@@ -669,7 +669,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
             fontSize: '0.95rem',
             textDecoration: 'none',
           }}>
-            List your hangar free →
+            List your hangar →
           </Link>
         </div>
       ) : user ? (

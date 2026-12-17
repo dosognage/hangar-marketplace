@@ -154,9 +154,9 @@ export default function PricingPage() {
           Pay only for what you post
         </h1>
         <p style={{ margin: '0 auto', maxWidth: '540px', fontSize: '1rem', color: '#6b7280', lineHeight: 1.7 }}>
-          Listing your hangar is always free. Fees apply to hangar <strong>requests</strong>—
-          priced to scale from a pilot needing a spot for the night all the way up to a
-          corporate dispatcher managing dozens of aircraft.
+          Brokers list free. Non-brokers pay a one-time $25 to list a hangar. Hangar{' '}
+          <strong>requests</strong> are priced to scale from a pilot needing a spot for the night
+          all the way up to a corporate dispatcher managing dozens of aircraft.
         </p>
       </div>
 
@@ -267,8 +267,8 @@ export default function PricingPage() {
         }}>
           <HowItWorksItem
             icon={<Home size={28} />}
-            title="Listing is always free"
-            body="Hangar owners and brokers list their space at no cost. The marketplace is free to supply."
+            title="Brokers list free"
+            body="Verified brokers list at no cost. Non-brokers pay a one-time $25 per hangar listing ($49 for an airport home)."
           />
           <HowItWorksItem
             icon={<ClipboardList size={28} />}
@@ -349,7 +349,7 @@ export default function PricingPage() {
           Growth and above include multiple team seats. Enterprise includes unlimited seats, making it the right choice for full dispatch teams or flight departments where several people manage requests.
         </Faq>
         <Faq q="Is there a free trial?">
-          Listing a hangar is completely free (no trial needed). For requests, we don't offer a free trial, but a one-time Standard request at $7.99 lets you test the platform before committing to a subscription.
+          Brokers list free. Non-brokers pay a one-time $25 per hangar listing, so there is nothing to trial. For requests, we don't offer a free trial, but a one-time Standard request at $7.99 lets you test the platform before committing to a subscription.
         </Faq>
         <Faq q="How do I cancel?">
           You can cancel your subscription at any time through the billing portal (no penalty, no phone call required). Your subscription remains active until the end of the paid period.

@@ -34,7 +34,7 @@ export const metadata = {
     default: 'Hangar Marketplace | Find & List Airplane Hangars for Sale or Lease',
     template: '%s | Hangar Marketplace',
   },
-  description: 'Search hundreds of aircraft hangars for sale, lease, and rent across the US. List your hangar free. Find space at your airport today.',
+  description: 'Search hundreds of aircraft hangars for sale, lease, and rent across the US. List your hangar for a one-time $25 (brokers list free). Find space at your airport today.',
   keywords: ['airplane hangar', 'hangar for sale', 'hangar for lease', 'aircraft hangar rental', 't-hangar', 'aviation property', 'hangar space'],
   icons: {
     icon: [
@@ -220,7 +220,7 @@ export default async function RootLayout({
           { '@type': 'WebPage', name: 'Airport Homes',     url: `${SITE_URL}/airport-homes`,    description: 'Residential properties on or near airports — live where you fly.' },
           { '@type': 'WebPage', name: 'Hangar Requests',   url: `${SITE_URL}/requests`,         description: 'Pilots looking for hangar space — post or browse requests.' },
           { '@type': 'WebPage', name: 'Find a Broker',     url: `${SITE_URL}/brokers`,          description: 'Verified aviation property brokers across the United States.' },
-          { '@type': 'WebPage', name: 'List a Property',   url: `${SITE_URL}/submit`,           description: 'List your hangar or aviation property for free.' },
+          { '@type': 'WebPage', name: 'List a Property',   url: `${SITE_URL}/submit`,           description: 'List your hangar or aviation property. Brokers list free.' },
           { '@type': 'WebPage', name: 'Sign In',           url: `${SITE_URL}/login`,            description: 'Sign in to your Hangar Marketplace account.' },
         ],
       },

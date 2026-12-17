@@ -758,7 +758,7 @@ export default function HomesSplitView({
           gap: '0.5rem',
         }}>
           <p style={{ margin: 0, fontSize: '0.75rem', color: '#6b7280', lineHeight: 1.4 }}>
-            Have an airport property? List it free.
+            Have an airport property? List it here.
           </p>
           <Link href="/submit" style={{
             padding: '0.4rem 0.85rem',

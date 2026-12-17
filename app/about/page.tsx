@@ -120,7 +120,7 @@ export default async function AboutPage() {
           To become the go-to marketplace for aviation real estate in the United States: a platform where pilots find hangar space without the runaround, owners get their listings in front of the right buyers, and brokers have a professional home for their aviation inventory.
         </p>
         <p style={{ ...bodyStyle, marginBottom: 0 }}>
-          Listing is free. Always. You keep everything you earn. We're here to make the aviation real estate market work the way it should have all along.
+          Brokers list free, and non-brokers pay one small, one-time fee. You keep everything you earn. We're here to make the aviation real estate market work the way it should have all along.
         </p>
       </section>
 

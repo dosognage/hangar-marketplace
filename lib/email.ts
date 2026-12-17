@@ -340,7 +340,7 @@ export function welcomeEmail(name: string): { subject: string; html: string } {
           <td style="padding:8px 0;vertical-align:top;padding-right:12px;font-size:20px;">📣</td>
           <td style="padding:8px 0;">
             <strong style="color:#111827;">List your hangar</strong><br/>
-            <span style="color:#6b7280;font-size:14px;">Have space available? Listing is free — reach pilots in your area.</span>
+            <span style="color:#6b7280;font-size:14px;">Have space available? List it and reach pilots in your area.</span>
           </td>
         </tr>
       </table>
