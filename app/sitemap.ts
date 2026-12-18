@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/requests`,           lastModified: new Date(), changeFrequency: 'daily',   priority: 0.92 },
     { url: `${SITE_URL}/brokers`,            lastModified: new Date(), changeFrequency: 'weekly',  priority: 0.90 },
     { url: `${SITE_URL}/submit`,             lastModified: new Date(), changeFrequency: 'monthly', priority: 0.85 },
+    { url: `${SITE_URL}/list-your-hangar`,   lastModified: new Date(), changeFrequency: 'monthly', priority: 0.85 },
     { url: `${SITE_URL}/login`,              lastModified: new Date(), changeFrequency: 'monthly', priority: 0.80 },
     { url: `${SITE_URL}/requests/new`,       lastModified: new Date(), changeFrequency: 'monthly', priority: 0.70 },
     { url: `${SITE_URL}/blog`,               lastModified: new Date(), changeFrequency: 'weekly',  priority: 0.75 },

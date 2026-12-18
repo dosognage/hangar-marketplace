@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
 import { safeNextPath } from '@/lib/safe-redirect'
-import MetaPixelEvent from '@/app/components/MetaPixelEvent'
+import AnalyticsEvent from '@/app/components/AnalyticsEvent'
 
 /**
  * Shown after signup when Supabase requires email confirmation.
@@ -20,7 +20,11 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
   return (
     <div style={{ maxWidth: '420px', margin: '4rem auto', textAlign: 'center' }}>
       {/* Only reached right after a successful signup (app/actions/auth.ts). */}
-      <MetaPixelEvent event="CompleteRegistration" once="signup" />
+      <AnalyticsEvent
+        ga={{ event: 'sign_up', params: { method: 'email' } }}
+        meta={{ event: 'CompleteRegistration' }}
+        once="signup"
+      />
       <div style={{
         backgroundColor: 'white',
         border: '1px solid #e5e7eb',
@@ -31,8 +35,9 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
         <div style={{ marginBottom: '1rem', color: '#2563eb' }}><Mail size={48} strokeWidth={1.5} /></div>
         <h1 style={{ marginTop: 0 }}>Check your email</h1>
         <p style={{ color: '#6b7280', lineHeight: 1.6 }}>
-          We sent a confirmation link to your email address. Click the link to
-          activate your account, then come back and sign in.
+          {next === '/submit'
+            ? 'We sent a confirmation link to your email address. Click it to activate your account and continue to your listing.'
+            : 'We sent a confirmation link to your email address. Click the link to activate your account, then come back and sign in.'}
         </p>
         <p style={{ color: '#6b7280', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
           Didn&apos;t get it? Check your spam folder.

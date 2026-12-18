@@ -55,10 +55,18 @@ export async function signup(
   }
 
   const supabase = await createServerClient()
+  // The confirmation link goes through /auth/callback, which signs them in
+  // and forwards to `next` (e.g. /submit for someone who came to list a
+  // hangar). Opened in another browser, the sign-in can't complete there,
+  // so they land on `next` signed out and a gated page sends them to login.
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://hangarmarketplace.com'
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: name } },
+    options: {
+      data: { full_name: name },
+      emailRedirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent(next || '/')}`,
+    },
   })
 
   if (error) {

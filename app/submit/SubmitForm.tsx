@@ -24,6 +24,7 @@ import { LEASE_TERMS } from '@/lib/leaseTerm'
 import { uploadPhotos } from '@/lib/uploadPhotos'
 import AirportAutocomplete, { type AirportSuggestion } from '@/app/components/AirportAutocomplete'
 import { trackMeta } from '@/lib/meta-pixel'
+import { trackGA } from '@/lib/analytics'
 
 type AirportCoords = { lat: number; lng: number; icao: string }
 
@@ -207,6 +208,11 @@ export default function SubmitForm({
   // Load trial/fee info from server action once on mount
   useEffect(() => {
     getListingFeeInfo().then(setFeeInfo).catch(() => {/* non-fatal */})
+  }, [])
+
+  // Google Analytics: a seller opened the listing form (once per session).
+  useEffect(() => {
+    trackGA('begin_listing', {}, { once: 'begin_listing' })
   }, [])
 
   // ── Restore any in-progress draft from sessionStorage on mount ──────────
@@ -491,15 +497,21 @@ export default function SubmitForm({
 
       const listingId = result.id
       listingCreated = true
-      // Meta: a seller just put a listing in. Sent now, while photos
+      // Meta + GA: a seller just put a listing in. Sent now, while photos
       // upload, so it lands before the browser leaves for Stripe.
+      // Google Analytics gets the same two events under its own names.
       if (!isDraft) {
         if (result.requiresPayment) {
           trackMeta('InitiateCheckout',
             { value: result.amount ?? 0, currency: 'USD', content_category: 'listing_fee' },
             { once: `checkout:${listingId}` })
+          trackGA('begin_checkout', {
+            value: result.amount ?? 0, currency: 'USD',
+            items: [{ item_id: 'listing_fee', item_name: 'Listing fee', price: result.amount ?? 0, quantity: 1 }],
+          }, { once: `checkout:${listingId}` })
         } else {
           trackMeta('Lead', { content_category: 'listing' }, { once: `listing:${listingId}` })
+          trackGA('generate_lead', { lead_source: 'listing' }, { once: `listing:${listingId}` })
         }
       }
       // A retry of an earlier attempt that failed after the insert comes back

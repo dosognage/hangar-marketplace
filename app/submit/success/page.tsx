@@ -3,7 +3,7 @@ import { CheckCircle, ClipboardList, Search, ArrowRight, Zap } from 'lucide-reac
 import type { Metadata } from 'next'
 import { createServerClient } from '@/lib/supabase-server'
 import { isVerifiedBroker } from '@/lib/auth-broker'
-import MetaPixelEvent from '@/app/components/MetaPixelEvent'
+import AnalyticsEvent from '@/app/components/AnalyticsEvent'
 
 // Uses auth cookies — never prerender statically.
 export const dynamic = 'force-dynamic'
@@ -83,13 +83,19 @@ export default async function SubmitSuccessPage({ searchParams }: Props) {
       textAlign: 'center',
       padding: '0 1rem',
     }}>
-      {/* Meta: a paid listing. Same listing id never counts twice. */}
+      {/* A paid listing, to Google Analytics and Meta. Same listing id never counts twice. */}
       {paidListingId && (paidStatus === 'live' || paidStatus === 'confirming') && (
-        <MetaPixelEvent
-          event="Purchase"
-          params={{ value: paidAmount, currency: 'USD', content_category: 'listing_fee', content_ids: [paidListingId] }}
+        <AnalyticsEvent
+          ga={{ event: 'purchase', params: {
+            transaction_id: paidListingId, value: paidAmount, currency: 'USD',
+            items: [{ item_id: 'listing_fee', item_name: 'Listing fee', price: paidAmount, quantity: 1 }],
+          } }}
+          meta={{
+            event: 'Purchase',
+            params: { value: paidAmount, currency: 'USD', content_category: 'listing_fee', content_ids: [paidListingId] },
+            eventID: `purchase-${paidListingId}`,
+          }}
           once={`purchase:${paidListingId}`}
-          eventID={`purchase-${paidListingId}`}
         />
       )}
       <div style={{ marginBottom: '1.5rem', color: '#16a34a' }}>
