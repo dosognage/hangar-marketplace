@@ -46,6 +46,10 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // /admin/sales serves this HTML file from disk; make sure it ships.
+  outputFileTracingIncludes: {
+    '/admin/sales': ['./app/admin/sales/deck.html'],
+  },
   async headers() {
     return [
       {

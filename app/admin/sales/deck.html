@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales flight deck</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#0a2540;--sea2:#0f3157;--sea3:#17426f;--sky:#8fd3ff;--pink:#ff5c8a;--ink:#fff;--mute:#a9c2de;--line:rgba(143,211,255,.16)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:600}
+h2{font-size:clamp(24px,3.2vw,32px)}
+h3{font-size:18px}
+p{margin:0}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.tiny{font-size:13px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* deck header */
+.deck{background:linear-gradient(180deg,#071c33 0%,var(--sea) 100%);border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
+.brand .back{color:var(--sky);text-decoration:none;font-size:14px;font-weight:600;padding:6px 12px;border:1px solid var(--line);border-radius:999px;margin-right:4px;white-space:nowrap;flex-shrink:0}.brand .back:hover{background:rgba(143,211,255,.1)}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink)}
+.who{display:flex;align-items:center;gap:10px;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(143,211,255,.12);color:var(--sky);font-size:13px;font-weight:600}
+.chip.pink{background:rgba(255,92,138,.16);color:var(--pink)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(16px,3vw,40px);align-items:center;padding:8px 0 20px}
+.goalLabel{color:var(--sky);font-weight:600;font-size:15px}
+.big{font-weight:300;font-size:clamp(46px,7.4vw,88px);line-height:1;letter-spacing:-.02em;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.of{font-size:clamp(17px,2vw,20px);color:var(--mute)}
+.pace{margin:14px 0 22px;font-size:17px;display:flex;gap:8px;align-items:flex-start}
+.pace b{color:var(--pink);font-weight:600}
+.ctaRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cta{background:var(--pink);color:#fff;border:0;border-radius:14px;padding:15px 26px;font-weight:700;font-size:18px;min-height:52px;box-shadow:0 8px 28px rgba(255,92,138,.35);display:inline-flex;gap:10px;align-items:center;transition:transform .15s}
+.cta:hover{transform:translateY(-2px)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 16px;min-height:44px}
+.ghost:hover{border-color:var(--sky)}
+#climb{width:100%;height:300px;display:block}
+.live{display:flex;flex-wrap:wrap;gap:8px 22px;padding:14px 0 18px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.live b{color:var(--ink);font-weight:600}
+.note{background:rgba(255,92,138,.12);color:#ffd2de;border-radius:10px;padding:10px 14px;font-size:14px;margin:0 0 14px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}#climb{height:220px}}
+
+/* sections */
+main section{padding:clamp(28px,4vw,44px) 0;border-bottom:1px solid var(--line)}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.sh p{max-width:62ch}
+.card{background:var(--sea2);border-radius:16px;padding:18px}
+.grid{display:grid;gap:14px}
+.missions{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.m .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.m .lbl{display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px;line-height:1.25}
+.m .lbl svg{color:var(--sky)}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--mute);flex:none}
+.m .num{font-weight:300;font-size:44px;line-height:1;margin:14px 0 10px;font-variant-numeric:tabular-nums}
+.m .num span{font-size:20px;color:var(--mute)}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--sky);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.done .bar i{background:var(--pink)}
+.m .sub{margin-top:10px;font-size:14px;color:var(--mute)}
+.done .sub{color:var(--pink);font-weight:600}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.missions{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.m{padding:14px}.m .lbl{font-size:13px;gap:6px}.m .lbl svg{display:none}.m .num{font-size:34px;margin:10px 0 8px}.m .sub{font-size:13px}.tag{display:none}}
+.today{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:420px){.today{grid-template-columns:minmax(0,1fr)}}
+.ringBox{position:relative;width:150px;height:150px;margin:0 auto}
+.ring{width:150px;height:150px}
+.ring circle{fill:none;stroke-width:10}
+.ring .trk{stroke:rgba(255,255,255,.08)}
+.ring .val{stroke:var(--sky);stroke-linecap:round;transition:stroke-dasharray .4s}
+.ring.full .val{stroke:var(--pink)}
+.ring.zero .val{opacity:0}
+.ringTxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ringTxt b{font-weight:300;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.taps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tap{background:var(--sea3);border:1px solid transparent;border-radius:14px;padding:12px;min-height:64px;display:flex;align-items:center;gap:10px;text-align:left;transition:transform .08s,border-color .15s}
+.tap:hover{border-color:var(--sky)}
+.tap:active{transform:scale(.96)}
+.tap svg{color:var(--sky)}
+.tap .n{margin-left:auto;font-size:22px;font-weight:300;font-variant-numeric:tabular-nums}
+.tapFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.link{background:none;border:0;color:var(--sky);padding:8px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.streak{display:flex;gap:8px;align-items:center;font-weight:600}
+.streak svg{color:var(--pink)}
+
+.rankName{font-size:clamp(26px,3vw,34px);font-weight:300;margin:6px 0 12px;display:flex;align-items:center;gap:12px}
+.rankName svg{width:40px;height:40px;color:var(--sky)}
+.earn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.earn .card{background:var(--sea3);padding:14px}
+.earn b{display:block;font-weight:300;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.earn .hot b{color:var(--pink)}
+
+.badges{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.bdg{text-align:center;padding:16px 12px;opacity:.38;filter:grayscale(1)}
+.bdg.on{opacity:1;filter:none}
+.emb{width:58px;height:58px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;border:2px solid var(--sky);color:var(--sky)}
+.bdg.on .emb{border-color:var(--pink);color:var(--pink);box-shadow:0 0 18px rgba(255,92,138,.35)}
+.bdg b{display:block;font-size:15px}
+.bdg span{font-size:13px;color:var(--mute)}
+
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.feed .ic{width:40px;height:40px;border-radius:12px;background:var(--sea3);display:grid;place-items:center;color:var(--sky);flex:none}
+.feed .t{flex:1}
+.feed .v{font-variant-numeric:tabular-nums;font-weight:600;color:var(--pink);text-align:right}
+.feed .rm{background:none;border:0;color:var(--mute);font-size:13px;min-height:44px;padding:0 6px}
+.feed .rm.sure{color:var(--pink);font-weight:700}
+
+.plan .yr{display:grid;grid-template-columns:64px minmax(0,1fr) 120px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan .yr.cur{color:var(--ink)}
+.plan .yb{height:26px;border-radius:8px;background:rgba(143,211,255,.22);position:relative}
+.plan .yb i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--pink)}
+.plan .yr .lab{font-size:13px;color:var(--mute);margin-top:4px}
+.plan .amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.mix .row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 84px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.mix .bar{height:12px}
+.mix .amt{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:600px){.mix .row{grid-template-columns:minmax(0,1fr) 76px}.mix .row .bar{grid-column:1/-1;order:3}.plan .yr{grid-template-columns:52px minmax(0,1fr) 84px}}
+
+details.set summary{cursor:pointer;font-weight:600;font-size:18px;min-height:44px;display:flex;align-items:center}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:14px 0 22px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+input,select,textarea{background:var(--sea3);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+td input{min-width:72px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{background:var(--sky);color:var(--sea);border:0;border-radius:12px;padding:11px 20px;font-weight:700;min-height:44px}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(3,12,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
+.scrim.open{display:flex}
+@media(min-width:700px){.scrim{align-items:center}}
+.sheet{background:var(--sea2);border:1px solid var(--line);border-radius:20px;width:min(680px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px}
+.sheet h3{font-size:22px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.x{background:none;border:0;width:44px;height:44px;border-radius:12px;color:var(--mute)}
+.grp{font-size:13px;color:var(--mute);font-weight:600;margin:14px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.tile{background:var(--sea3);border:1px solid transparent;border-radius:14px;padding:14px;text-align:left;display:flex;gap:12px;align-items:flex-start;min-height:72px}
+.tile:hover{border-color:var(--pink)}
+.tile svg{color:var(--sky);margin-top:2px}
+.tile b{display:block;font-size:15px;line-height:1.25}
+.tile span{font-size:13px;color:var(--mute)}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.opt{background:var(--sea3);border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px}
+.opt[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .full{grid-column:1/-1}
+@media(max-width:520px){.form{grid-template-columns:minmax(0,1fr)}}
+.preview{margin:16px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(143,211,255,.1);font-size:15px}
+.preview b{color:var(--pink)}
+
+/* toast + celebrate */
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);background:#fff;color:var(--sea);border-radius:14px;padding:12px 16px;display:flex;gap:14px;align-items:center;z-index:40;box-shadow:0 12px 36px rgba(0,0,0,.35);transition:transform .3s;max-width:calc(100vw - 32px);font-weight:600}
+#toast.show{transform:translate(-50%,0)}
+#toast button{background:none;border:0;color:#c2185b;font-weight:700;min-height:40px}
+#cel{position:fixed;inset:0;display:none;place-items:center;z-index:30;pointer-events:none;text-align:center}
+#cel.show{display:grid}
+#cel .amt{font-weight:300;font-size:clamp(60px,13vw,140px);line-height:1;color:#fff;text-shadow:0 0 40px rgba(255,92,138,.7)}
+#cel .msg{font-size:clamp(18px,2.4vw,24px);margin-top:10px;color:var(--sky);font-weight:600;padding:0 20px}
+#cel.go .inner{animation:pop 1.9s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes pop{0%{transform:scale(.6);opacity:0}15%{transform:scale(1.05);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:29;width:100%;height:100%}
+.promo{text-align:center}
+.promo .rankName{justify-content:center;font-size:40px;color:var(--pink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#cel.go .inner{opacity:1}}
+footer{padding:28px 0 60px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header class="deck">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><a class="back" href="/admin">&#8249; Admin</a><span class="dot"></span>HangarNight and Hangar Marketplace · Sales flight deck</div>
+      <div class="who"><span id="meName" class="mute"></span><span id="meRank" class="chip">Student pilot</span></div>
+    </div>
+    <p id="note" class="note" hidden></p>
+    <div class="hero">
+      <div>
+        <p class="goalLabel" id="goalLabel">2027 revenue goal</p>
+        <p class="big" id="rev">$0</p>
+        <p class="of" id="revOf">of $71,000 signed</p>
+        <p class="pace" id="pace">Pre-flight.</p>
+        <div class="ctaRow">
+          <button class="cta" id="logBtn" data-act="open"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log a win</button>
+          <a class="ghost" href="#mission" style="text-decoration:none">This month's mission</a>
+        </div>
+      </div>
+      <svg id="climb" role="img" aria-label="Revenue signed this year against the glide path to the goal"></svg>
+    </div>
+    <div class="live" id="live" hidden></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="mission">
+    <div class="sh">
+      <div><h2 id="mTitle">January mission</h2><p class="mute" id="mSub"></p></div>
+      <span class="chip pink" id="mChip"></span>
+    </div>
+    <div class="grid missions" id="missions"></div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div class="card">
+        <div class="sh" style="margin-bottom:12px"><h3>Today's flight</h3><span class="streak" id="streak"></span></div>
+        <div class="today">
+          <div class="ringBox">
+            <svg class="ring" id="ring" viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52"/><circle class="val" id="ringVal" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/></svg>
+            <div class="ringTxt"><b id="tDone">0</b><span class="tiny mute" id="tGoal">of 40 touches</span></div>
+          </div>
+          <div>
+            <div class="taps">
+              <button class="tap" data-act="tap" data-k="call"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call<span class="n" id="n-call">0</span></button>
+              <button class="tap" data-act="tap" data-k="email"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>Email<span class="n" id="n-email">0</span></button>
+              <button class="tap" data-act="tap" data-k="text"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Text or DM<span class="n" id="n-text">0</span></button>
+              <button class="tap" data-act="tap" data-k="meet"><svg class="i" viewBox="0 0 24 24"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 2.7-5 6-5s6 2 6 5M14 15.3c.6-.2 1.3-.3 2-.3 3.3 0 6 2 6 5"/></svg>Meeting<span class="n" id="n-meet">0</span></button>
+            </div>
+            <div class="tapFoot"><span class="tiny mute">Tap after every touch. Meetings and demos count 10 XP.</span><button class="link" data-act="untap" id="untap" hidden>Undo last tap</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="goalLabel">Your rating</p>
+        <p class="rankName" id="rankName"></p>
+        <div class="bar"><i id="xpBar" style="width:0"></i></div>
+        <p class="small mute" style="margin-top:8px" id="xpTxt"></p>
+        <div class="earn">
+          <div class="card"><span class="tiny mute">Bonus earned this month</span><b id="eMonth">$0</b><span class="tiny mute" id="eYear"></span></div>
+          <div class="card hot"><span class="tiny mute">Finish the mission, earn</span><b id="ePot">$0</b><span class="tiny mute">more this month</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>Logbook endorsements</h2><p class="mute">Badges you earn as you fly. Locked ones show what it takes.</p></div><span class="chip" id="bCount"></span></div>
+    <div class="grid badges" id="badges"></div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div class="card">
+        <div class="sh" style="margin-bottom:8px"><h3>Crew this month</h3></div>
+        <div id="crew"></div>
+      </div>
+      <div class="card">
+        <div class="sh" style="margin-bottom:0"><h3>Recent wins</h3><span class="tiny mute" id="feedCount"></span></div>
+        <ul class="feed" id="feedList"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="plan">
+    <div class="sh"><div><h2>The five-year flight plan</h2><p class="mute">Revenue goals from the 5-year projection (June 4, 2026). Supply targets are year-end live counts.</p></div></div>
+    <div id="years"></div>
+    <div class="sh" style="margin-top:34px"><div><h3 style="font-size:22px">Where 2027's $71K comes from</h3><p class="mute small" style="margin-top:6px">The projection's revenue, converted into things a seller can close at today's prices.</p></div><span class="chip" id="mixTotal"></span></div>
+    <div class="mix" id="mix"></div>
+  </section>
+
+  <section id="settings" hidden>
+    <details class="set">
+      <summary>Targets, values and bonuses</summary>
+      <p class="small mute" id="setNote" style="margin-top:6px">A bonus is a flat amount plus a percent of the win's first-year value, and everyone on this page sees what each win pays.</p>
+      <div class="fields" id="goalFields"></div>
+      <div class="scroll"><table id="typeTable"></table></div>
+      <div class="btns"><button class="btn" data-act="saveSet">Save settings</button><button class="ghost" data-act="resetSet">Reset to plan defaults</button><span class="small mute" id="setMsg" style="align-self:center"></span></div>
+    </details>
+  </section>
+</main>
+<footer class="wrap">HangarNight hangar value is modeled from the projection: about $40 of first-year booking revenue per live hangar. Marketplace values are today's prices. Plans and memberships count their first year.</footer>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet" id="sheet"></div></div>
+<canvas id="fx"></canvas>
+<div id="cel"><div class="inner"><div class="amt" id="celAmt"></div><div class="msg" id="celMsg"></div></div></div>
+<div id="toast" role="status"><span id="toastTxt"></span><button id="toastBtn" hidden>Undo</button></div>
+
+<script>
+{
+const PLAN={year:2027,headStart:'2026-12-18',touches:40,goals:{revenue:71000,hangars:797,listings:650,brokers:50,boosts:220,plans:21,members:15}};
+const PROJ=[{y:2026,rev:8000,hn:200,hm:150},{y:2027,rev:71000,hn:800,hm:600},{y:2028,rev:429000,hn:2500,hm:2000},{y:2029,rev:1550000,hn:5500,hm:5000},{y:2030,rev:4450000,hn:10000,hm:10000}];
+const MIX=[
+ {l:'Hangars live on HangarNight',n:797,each:40,u:'hangars',s:'modeled first-year booking revenue'},
+ {l:'Boosts',n:220,each:79,u:'boosts',s:'mostly 30-day at $79'},
+ {l:'Owner listing fees',n:260,each:28,u:'paid listings',s:'40% of 650 listings; brokers list free'},
+ {l:'Featured or Pro plans',n:6,each:1188,u:'plans',s:'Featured at $99 a month'},
+ {l:'Pilot memberships',n:15,each:299,u:'members',s:'$299 a year'},
+ {l:'Request plans',n:15,each:249,u:'plans',s:'Growth at $249 a year'}];
+const IC={
+ hangar:'M3 20V10l9-6 9 6v10M7 20v-6h10v6',
+ tag:'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',
+ badge:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6',
+ boost:'M12 20V5M5 12l7-7 7 7',
+ star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+ card:'M3 6h18v12H3zM3 10h18M7 15h4',
+ wake:'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0',
+ doc:'M6 3h9l4 4v14H6zM14 3v5h5',
+ wings:'M12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM10 11H2c1 2 3 3 6 3M14 11h8c-1 2-3 3-6 3',
+ trend:'M3 17l6-6 4 4 8-8M15 7h6v6',
+ map:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+ flag:'M5 21V4M5 4h11l-2 4 2 4H5'};
+const ico=(k,c)=>`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24"><path d="${IC[k]}"/></svg>`;
+const PLANE='M21 12c0-.8-.7-1.5-1.5-1.5H15L10 3H8l2.5 7.5H6L4.5 8H3l1 4-1 4h1.5L6 13.5h4.5L8 21h2l5-7.5h4.5c.8 0 1.5-.7 1.5-1.5z';
+const CATS=[
+ {id:'hangars',l:'Hangars live on HangarNight',p:'HN',ic:'hangar',types:['hn_hangar','hn_wake'],main:'hn_hangar'},
+ {id:'listings',l:'Listings on Hangar Marketplace',p:'HM',ic:'tag',types:['hm_owner','hm_blist'],main:'hm_blist'},
+ {id:'brokers',l:'Brokers signed',p:'HM',ic:'badge',types:['hm_broker'],main:'hm_broker'},
+ {id:'boosts',l:'Boosts sold',p:'HM',ic:'boost',types:['hm_boost'],main:'hm_boost'},
+ {id:'plans',l:'Paid plans sold',p:'HM',ic:'star',types:['hm_plan','hm_request'],main:'hm_request'},
+ {id:'members',l:'Pilot memberships',p:'HN',ic:'card',types:['hn_member'],main:'hn_member'}];
+const TYPES=[
+ {id:'hn_hangar',cat:'hangars',p:'HN',ic:'hangar',n:'New hangar live',h:'A host or FBO puts a hangar on HangarNight',value:40,xp:100,bonus:10,pct:0},
+ {id:'hn_wake',cat:'hangars',p:'HN',ic:'wake',n:'Paused hangar back live',h:'A paused HangarNight hangar turns back on',value:40,xp:60,bonus:5,pct:0},
+ {id:'hn_member',cat:'members',p:'HN',ic:'card',n:'Pilot membership',fy:true,h:'$34.99 a month or $299 a year',opts:[{l:'Annual $299',v:299,xp:100},{l:'Monthly $34.99',v:420,xp:100}],def:0,bonus:0,pct:20},
+ {id:'hm_broker',cat:'brokers',p:'HM',ic:'badge',n:'Broker signed',h:'A licensed agent gets verified and lists free',value:0,xp:150,bonus:25,pct:0},
+ {id:'hm_blist',cat:'listings',p:'HM',ic:'tag',n:'Broker listing',h:'A broker posts a listing (free)',value:0,xp:40,bonus:2,pct:0},
+ {id:'hm_owner',cat:'listings',p:'HM',ic:'tag',n:'Owner listing',h:'A non-broker pays to list',opts:[{l:'Hangar $25',v:25,xp:60},{l:'Airport home $49',v:49,xp:70}],def:0,bonus:5,pct:0},
+ {id:'hm_boost',cat:'boosts',p:'HM',ic:'boost',n:'Boost',h:'Sponsored placement on a listing',opts:[{l:'7 days $29',v:29,xp:40},{l:'30 days $79',v:79,xp:80},{l:'90 days $149',v:149,xp:120}],def:1,bonus:0,pct:20},
+ {id:'hm_plan',cat:'plans',p:'HM',ic:'star',n:'Featured or Pro plan',fy:true,h:'Monthly plan for brokers and hosts',opts:[{l:'Featured $99/mo',v:1188,xp:400},{l:'Pro $299/mo',v:3588,xp:800}],def:0,bonus:0,pct:10},
+ {id:'hm_request',cat:'plans',p:'HM',ic:'doc',n:'Request plan',h:'Operators who post hangar requests',opts:[{l:'Starter $149/yr',v:149,xp:100},{l:'Growth $249/yr',v:249,xp:150},{l:'Professional $399/yr',v:399,xp:200}],def:1,bonus:0,pct:20}];
+const TOUCH={call:{l:'Call',xp:2},email:{l:'Email',xp:1},text:{l:'Text or DM',xp:1},meet:{l:'Meeting',xp:10}};
+const RANKS=[[0,'Student pilot'],[300,'Solo'],[1500,'Private pilot'],[4000,'Instrument rated'],[9000,'Commercial pilot'],[18000,'Flight instructor'],[35000,'Airline transport pilot'],[60000,'Captain'],[100000,'Chief pilot']];
+const STATES='AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA PR RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const W=[4,9,15,22,30,39,49,60,72,85,99,114];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const money=(n,dp)=>'$'+num(n).toLocaleString('en-US',{maximumFractionDigits:dp||0,minimumFractionDigits:dp||0});
+const kmoney=n=>n>=1e6?'$'+(n/1e6).toFixed(n>=1e7?1:2).replace(/\.?0+$/,'')+'M':n>=1e3?'$'+(n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,'')+'K':money(n);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const p=String(s).split('-').map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1)};
+const today=()=>ymd(new Date());
+const safe=s=>String(s).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,120);
+const isWork=d=>{const w=d.getDay();return w>0&&w<6};
+
+const S={db:null,user:null,me:'me',canWrite:false,canEdit:false,offline:false,loaded:false,settings:null,stats:null,wins:[],acts:[],names:{},draft:null,setDraft:null};
+const pend={},timers={},writing={},dirty={};let lastTaps=[];
+
+function C(){
+  const s=S.settings||{};const g=Object.assign({},PLAN.goals);
+  Object.entries(s.goals||{}).forEach(([k,v])=>{if(k in g)g[k]=num(v)});
+  const types={};
+  TYPES.forEach(t=>{const o=(s.types||{})[t.id]||{};types[t.id]=Object.assign({},t,{value:o.value!=null?num(o.value):t.value,xp:o.xp!=null?num(o.xp):t.xp,bonus:o.bonus!=null?num(o.bonus):t.bonus,pct:o.pct!=null?num(o.pct):t.pct})});
+  return {year:num(s.year)||PLAN.year,headStart:typeof s.headStart==='string'?s.headStart:PLAN.headStart,touches:num(s.touches)||PLAN.touches,goals:g,types};
+}
+const cumT=(g,m)=>m<=0?0:Math.round(g*W[Math.min(m,12)-1]/114);
+const monT=(g,i)=>cumT(g,i+1)-cumT(g,i);
+function pIdx(d,c){const y=c.year;if(d<y+'-01-01')return d>=c.headStart?0:-1;if(d>y+'-12-31')return -1;return Number(d.slice(5,7))-1}
+function curIdx(c){const t=today();if(t>c.year+'-12-31')return 11;const i=pIdx(t,c);return i<0?0:i}
+function workLeft(i,y){const end=new Date(y,i+1,0);const d=new Date();d.setHours(0,0,0,0);let n=0;while(d<=end){if(isWork(d))n++;d.setDate(d.getDate()+1)}return Math.max(1,n)}
+function expected(c){const t=new Date(),y=c.year,G=c.goals.revenue;if(t<new Date(y,0,1))return 0;if(t>new Date(y,11,31,23,59))return G;const i=t.getMonth(),days=new Date(y,i+1,0).getDate();return cumT(G,i)+monT(G,i)*((t.getDate()-1+t.getHours()/24)/days)}
+const yearWins=c=>S.wins.filter(w=>typeof w.date==='string'&&pIdx(w.date,c)>=0);
+const catOf=w=>(TYPES.find(t=>t.id===w.type)||{}).cat;
+function rankOf(xp){let r=0;RANKS.forEach((x,i)=>{if(xp>=x[0])r=i});return r}
+function xpOf(id){let x=0;S.wins.forEach(w=>{if(w.by===id)x+=num(w.xp)});S.acts.forEach(a=>{if(a.by===id)Object.keys(TOUCH).forEach(k=>x+=num(a[k])*TOUCH[k].xp)});return x}
+const actTotal=a=>Object.keys(TOUCH).reduce((s,k)=>s+num(a&&a[k]),0);
+function myDayTotals(){const m={};S.acts.forEach(a=>{if(a.by===S.me&&typeof a.date==='string')m[a.date]=(m[a.date]||0)+actTotal(a)});return m}
+function prevWork(d){const x=new Date(d);do{x.setDate(x.getDate()-1)}while(!isWork(x));return x}
+function streakNow(c){const m=myDayTotals();let d=new Date();d.setHours(0,0,0,0);let n=0;if(isWork(d)&&(m[ymd(d)]||0)>=c.touches)n++;d=prevWork(d);while((m[ymd(d)]||0)>=c.touches){n++;d=prevWork(d)}return n}
+function bestStreak(c){const m=myDayTotals();const days=Object.keys(m).filter(k=>m[k]>=c.touches&&isWork(parse(k))).sort();let best=0,run=0,prev=null;days.forEach(k=>{run=(prev&&ymd(prevWork(parse(k)))===prev)?run+1:1;best=Math.max(best,run);prev=k});return best}
+function bonusOf(t,value){return num(t.bonus)+num(t.pct)/100*num(value)}
+
+/* ---------- render ---------- */
+function render(){const c=C();renderHero(c);renderMission(c);renderToday(c);renderRank(c);renderBadges(c);renderCrew(c);renderFeed(c);renderPlan(c);renderSettings(c);drawClimb()}
+
+function renderHero(c){
+  const ws=yearWins(c),rev=ws.reduce((s,w)=>s+num(w.value),0),G=c.goals.revenue;
+  $('#goalLabel').textContent=c.year+' revenue goal';
+  $('#rev').textContent=money(rev);
+  $('#revOf').textContent='of '+money(G)+' signed · '+Math.round(rev/G*1000)/10+'%';
+  const t=today(),exp=expected(c),diff=rev-exp,perDay=G/365;let h;
+  if(t<c.year+'-01-01')h=`${ico('flag')}<span><b>Pre-flight.</b> Every win you log from now counts toward January. Get a head start on the runway.</span>`;
+  else if(diff>=0)h=`${ico('trend')}<span><b>Above the glide path</b> by ${money(diff)}, about ${Math.max(1,Math.round(diff/perDay))} days ahead of pace.</span>`;
+  else h=`${ico('trend')}<span><b>${money(-diff)} below the glide path.</b> That's about ${Math.max(1,Math.round(-diff/perDay))} days behind. Boosts and paid plans close the gap fastest.</span>`;
+  $('#pace').innerHTML=h;
+  $('#logBtn').hidden=!S.canWrite;
+}
+function renderLive(){
+  const s=S.stats,el=$('#live');if(!s){el.hidden=true;return}
+  el.hidden=false;
+  el.innerHTML=`<span>On the sites now:</span><span><b>${esc(num(s.hnLive))}</b> hangars live on HangarNight</span><span><b>${esc(num(s.hnPaused))}</b> paused, ready to wake up</span><span><b>${esc(num(s.hmLive))}</b> listings live on Hangar Marketplace</span><span><b>${esc(num(s.brokers))}</b> verified brokers</span>${s.syncedAt?`<span>Synced ${esc(String(s.syncedAt).slice(0,10))}</span>`:''}`;
+}
+function catCounts(ws){const m={};CATS.forEach(k=>m[k.id]=0);ws.forEach(w=>{const k=catOf(w);if(k)m[k]++});return m}
+function renderMission(c){
+  const i=curIdx(c),y=c.year,t=today(),head=t<y+'-01-01';
+  const ws=yearWins(c).filter(w=>pIdx(w.date,c)===i),cc=catCounts(ws),left=workLeft(i,y);
+  $('#mTitle').textContent=MON[i]+' mission';
+  $('#mSub').textContent=(head?'Head start: wins from '+parse(c.headStart).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' count here. ':'')+left+' working day'+(left===1?'':'s')+' left · '+ws.length+' win'+(ws.length===1?'':'s')+' on the board';
+  let done=0,tot=0;
+  $('#missions').innerHTML=CATS.map(k=>{
+    const tg=monT(c.goals[k.id],i),n=cc[k.id],ok=tg>0&&n>=tg,togo=Math.max(0,tg-n);if(tg>0){tot++;if(ok)done++}
+    const per=togo/left;
+    const sub=tg===0?(n?'No target this month. Every one is bonus.':'No target this month. Any win is bonus.'):ok?'Mission complete'+(n>tg?', '+(n-tg)+' over':''):togo+' to go · '+(per>=1.25?'about '+(Math.round(per*10)/10)+' a working day':per>=.75?'about 1 a working day':'about 1 every '+Math.max(2,Math.round(1/per))+' working days');
+    return `<div class="card m${ok?' done':''}"><div class="row"><span class="lbl">${ico(k.ic)}${esc(k.l)}</span><span class="tag">${k.p}</span></div><p class="num">${n}<span> / ${tg}</span></p><div class="bar"><i style="width:${tg?Math.min(100,n/tg*100):(n?100:0)}%"></i></div><p class="sub">${esc(sub)}</p></div>`}).join('');
+  $('#mChip').textContent=done+' of '+tot+' targets hit';
+}
+function renderToday(c){
+  const id=safe(S.me)+'_'+today(),a=S.acts.find(x=>x.id===id)||{};
+  Object.keys(TOUCH).forEach(k=>$('#n-'+k).textContent=num(a[k]));
+  const tot=actTotal(a),pct=Math.min(100,tot/c.touches*100);
+  $('#tDone').textContent=tot;$('#tGoal').textContent='of '+c.touches+' touches';
+  $('#ringVal').setAttribute('stroke-dasharray',pct+' 100');$('#ring').classList.toggle('full',tot>=c.touches);$('#ring').classList.toggle('zero',tot===0);
+  const st=streakNow(c);$('#streak').innerHTML=st?`${ico('trend')}${st}-day streak`:`<span class="tiny mute">Hit ${c.touches} to start a streak</span>`;
+  $('#untap').hidden=!lastTaps.length;
+  document.querySelectorAll('.tap').forEach(b=>b.disabled=!S.canWrite);
+}
+function renderRank(c){
+  const xp=xpOf(S.me),r=rankOf(xp),nx=RANKS[r+1];
+  $('#rankName').innerHTML=ico('wings')+esc(RANKS[r][1]);$('#meRank').textContent=RANKS[r][1];
+  const base=RANKS[r][0];$('#xpBar').style.width=nx?Math.min(100,(xp-base)/(nx[0]-base)*100)+'%':'100%';
+  $('#xpTxt').textContent=xp.toLocaleString()+' XP'+(nx?' · '+(nx[0]-xp).toLocaleString()+' to '+nx[1]:' · top rating');
+  const i=curIdx(c),mine=yearWins(c).filter(w=>w.by===S.me);
+  const mon=mine.filter(w=>pIdx(w.date,c)===i).reduce((s,w)=>s+num(w.bonus),0),yr=mine.reduce((s,w)=>s+num(w.bonus),0);
+  $('#eMonth').textContent=money(mon,mon%1?2:0);$('#eYear').textContent=money(yr,yr%1?2:0)+' this year';
+  const cc=catCounts(yearWins(c).filter(w=>pIdx(w.date,c)===i));let pot=0;
+  CATS.forEach(k=>{const t=c.types[k.main],v=t.opts?t.opts[t.def||0].v:t.value;pot+=Math.max(0,monT(c.goals[k.id],i)-cc[k.id])*bonusOf(t,v)});
+  $('#ePot').textContent=money(Math.round(pot));
+}
+function badgeCtx(c){
+  const w=S.wins.filter(x=>x.by===S.me),G=c.goals.revenue,y=c.year,t=today();let missionDone=false,ahead=false;
+  for(let i=0;i<12;i++){const end=ymd(new Date(y,i+1,0));const ws=yearWins(c).filter(x=>pIdx(x.date,c)===i),cc=catCounts(ws);
+    const all=CATS.every(k=>monT(c.goals[k.id],i)===0||cc[k.id]>=monT(c.goals[k.id],i));if(all&&ws.length)missionDone=true;
+    if(end<t){const cum=yearWins(c).filter(x=>pIdx(x.date,c)<=i).reduce((s,x)=>s+num(x.value),0);if(cum>=cumT(G,i+1)&&cum>0)ahead=true}}
+  return {w,best:bestStreak(c),missionDone,ahead};
+}
+const cnt=(w,t)=>w.filter(x=>x.type===t).length;
+const nStates=w=>new Set(w.map(x=>x.state).filter(Boolean)).size;
+const BADGES=[
+ {n:'First solo',d:'Log your first win',ic:'wings',t:x=>x.w.length>=1},
+ {n:'Wake-up call',d:'Bring a paused hangar back live',ic:'wake',t:x=>cnt(x.w,'hn_wake')>=1},
+ {n:'Hat trick',d:'Three wins in one day',ic:'star',t:x=>{const m={};x.w.forEach(v=>m[v.date]=(m[v.date]||0)+1);return Object.values(m).some(v=>v>=3)}},
+ {n:'Cross-country',d:'Wins in 5 states',ic:'map',t:x=>nStates(x.w)>=5},
+ {n:'Coast to coast',d:'Wins in 15 states',ic:'map',t:x=>nStates(x.w)>=15},
+ {n:'Broker whisperer',d:'Sign 5 brokers',ic:'badge',t:x=>cnt(x.w,'hm_broker')>=5},
+ {n:'Booster club',d:'Sell 10 boosts',ic:'boost',t:x=>cnt(x.w,'hm_boost')>=10},
+ {n:'Big fish',d:'Sell a Featured or Pro plan',ic:'star',t:x=>cnt(x.w,'hm_plan')>=1},
+ {n:'Ten-day streak',d:'Hit the touch target 10 workdays running',ic:'trend',t:x=>x.best>=10},
+ {n:'Century',d:'Put 100 hangars live',ic:'hangar',t:x=>cnt(x.w,'hn_hangar')+cnt(x.w,'hn_wake')>=100},
+ {n:'Mission complete',d:'Team hits every target in a month',ic:'flag',t:x=>x.missionDone},
+ {n:'Above the glide path',d:'Team ends a month ahead of pace',ic:'trend',t:x=>x.ahead}];
+function renderBadges(c){const x=badgeCtx(c);let on=0;$('#badges').innerHTML=BADGES.map(b=>{const ok=b.t(x);if(ok)on++;return `<div class="card bdg${ok?' on':''}"><div class="emb">${ico(b.ic)}</div><b>${esc(b.n)}</b><span>${esc(b.d)}</span></div>`}).join('');$('#bCount').textContent=on+' of '+BADGES.length+' earned'}
+const nameOf=id=>id===S.me?'You':(S.names[id]||'Teammate');
+function renderCrew(c){
+  const i=curIdx(c),ids=new Set();S.wins.forEach(w=>w.by&&ids.add(w.by));S.acts.forEach(a=>a.by&&ids.add(a.by));ids.add(S.me);
+  const rows=[...ids].map(id=>{const ws=yearWins(c).filter(w=>w.by===id&&pIdx(w.date,c)===i);let xp=ws.reduce((s,w)=>s+num(w.xp),0);
+    S.acts.forEach(a=>{if(a.by===id&&typeof a.date==='string'&&pIdx(a.date,c)===i)Object.keys(TOUCH).forEach(k=>xp+=num(a[k])*TOUCH[k].xp)});
+    return {id,n:ws.length,v:ws.reduce((s,w)=>s+num(w.value),0),xp,r:RANKS[rankOf(xpOf(id))][1]}}).sort((a,b)=>b.xp-a.xp);
+  const tb=`<div class="scroll"><table><thead><tr><th>#</th><th>Pilot</th><th class="r">Wins</th><th class="r">Signed</th><th class="r">XP</th></tr></thead><tbody>${rows.map((r,k)=>`<tr><td>${k+1}</td><td><b>${esc(nameOf(r.id))}</b><br><span class="tiny mute">${esc(r.r)}</span></td><td class="r">${r.n}</td><td class="r">${money(r.v)}</td><td class="r">${r.xp.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#crew').innerHTML=tb+(rows.length<2?`<p class="small mute" style="margin-top:12px">Just you on the board so far.</p>`:'');
+}
+let sureId=null,sureT;
+function renderFeed(c){
+  const ws=S.wins.slice().sort((a,b)=>num(b.ts)-num(a.ts)).slice(0,20);
+  $('#feedCount').textContent=S.wins.length?S.wins.length+' logged':'';
+  if(!ws.length){$('#feedList').innerHTML=`<li><span class="mute small">No wins yet. Your first one earns the First solo badge.</span></li>`;return}
+  $('#feedList').innerHTML=ws.map(w=>{const t=c.types[w.type]||{n:w.type,ic:'star'};const o=t.opts&&w.opt!=null&&t.opts[w.opt]?' · '+t.opts[w.opt].l:'';
+    const det=[w.name,w.airport,w.state].filter(Boolean).map(String).join(' · ');
+    const can=S.canWrite&&(w.by===S.me||S.canEdit);
+    return `<li><span class="ic">${ico(t.ic||'star')}</span><span class="t"><b>${esc(t.n)}</b><span class="tiny mute">${esc(o)}</span><br><span class="tiny mute">${esc(det?det+' · ':'')}${esc(nameOf(w.by))} · ${esc(parse(w.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}</span></span><span class="v">${num(w.value)?'+'+money(w.value):'+'+num(w.xp)+' XP'}</span>${can?`<button class="rm${sureId===w.id?' sure':''}" data-act="rm" data-id="${esc(w.id)}">${sureId===w.id?'Remove?':'Remove'}</button>`:''}</li>`}).join('');
+}
+function renderPlan(c){
+  const max=PROJ[PROJ.length-1].rev,ws=yearWins(c),rev=ws.reduce((s,w)=>s+num(w.value),0),s=S.stats;
+  $('#years').innerHTML=PROJ.map(p=>{
+    let act=null,lab='';
+    if(p.y===2026&&s){act=num(s.rev2026);lab=money(act)+' booked · '+num(s.hnLive)+' hangars and '+num(s.hmLive)+' listings live (goal '+p.hn+' and '+p.hm+')'}
+    else if(p.y===c.year){act=rev;lab=money(rev)+' signed so far · targets '+p.hn.toLocaleString()+' hangars, '+p.hm.toLocaleString()+' listings'}
+    else lab=p.hn.toLocaleString()+' hangars · '+p.hm.toLocaleString()+' listings live by year end';
+    const w=Math.max(.6,p.rev/max*100);
+    return `<div class="yr${p.y===c.year?' cur':''}"><b>${p.y}</b><div><div class="yb" style="width:${w}%">${act!=null?`<i style="width:${Math.min(100,act/p.rev*100)}%"></i>`:''}</div><p class="lab">${esc(lab)}</p></div><span class="amt">${kmoney(p.rev)}</span></div>`}).join('');
+  const tot=MIX.reduce((s,m)=>s+m.n*m.each,0),mx=Math.max(...MIX.map(m=>m.n*m.each));
+  $('#mixTotal').textContent=money(tot)+' at targets';
+  $('#mix').innerHTML=MIX.map(m=>`<div class="row"><div><b>${esc(m.l)}</b><br><span class="tiny mute">${m.n.toLocaleString()} ${esc(m.u)} × ${money(m.each)} · ${esc(m.s)}</span></div><div class="bar"><i style="width:${m.n*m.each/mx*100}%"></i></div><span class="amt">${kmoney(m.n*m.each)}</span></div>`).join('')+
+   `<div class="row"><div><b>Broker listings</b><br><span class="tiny mute">390 listings × $0 · free, and every one is a boost prospect</span></div><div class="bar"><i style="width:0"></i></div><span class="amt">$0</span></div>`;
+}
+
+/* ---------- climb chart ---------- */
+const svg=$('#climb');
+function drawClimb(){
+  const c=C(),w=svg.clientWidth||600,h=svg.clientHeight||300;if(!w)return;
+  const y=c.year,start=c.headStart<y+'-01-01'?parse(c.headStart):new Date(y,0,1),end=new Date(y+1,0,1),G=c.goals.revenue;
+  const ws=yearWins(c).slice().sort((a,b)=>a.date<b.date?-1:1),total=ws.reduce((s,x)=>s+num(x.value),0);
+  const top=22,bot=26,L=4,R=60,max=Math.max(G,total)*1.04;
+  const X=d=>L+(d-start)/(end-start)*(w-L-R),Y=v=>top+(1-v/max)*(h-top-bot);
+  let p=[[X(start),Y(0)],[X(new Date(y,0,1)),Y(0)]];for(let m=1;m<=12;m++)p.push([X(new Date(y,m,1)),Y(cumT(G,m))]);
+  const tgt=p.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ');
+  const area=tgt+` ${X(end).toFixed(1)},${Y(0).toFixed(1)} ${X(start).toFixed(1)},${Y(0).toFixed(1)}`;
+  const now=new Date(),nx=Math.min(Math.max(now,start),end);let cum=0,pts=[[X(start),Y(0)]];
+  ws.forEach(x=>{const d=parse(x.date);d.setHours(12);pts.push([X(d),Y(cum)]);cum+=num(x.value);pts.push([X(d),Y(cum)])});
+  pts.push([X(nx),Y(cum)]);
+  const back=new Date(nx);back.setDate(back.getDate()-21);const prior=ws.filter(x=>parse(x.date)<back).reduce((s,x)=>s+num(x.value),0);
+  const ang=Math.max(-38,Math.min(0,Math.atan2(Y(cum)-Y(prior),X(nx)-X(back))*180/Math.PI));
+  let g='';[.25,.5,.75,1].forEach(f=>{g+=`<line x1="${L}" x2="${w-R+6}" y1="${Y(G*f)}" y2="${Y(G*f)}" stroke="rgba(143,211,255,.12)"/><text x="${w-R+10}" y="${Y(G*f)+4}" fill="${f===1?'#ff5c8a':'#a9c2de'}" font-size="12" font-weight="${f===1?700:400}">${kmoney(G*f)}</text>`+(f===1?`<text x="${w-R+10}" y="${Y(G)-9}" fill="#ff5c8a" font-size="12" font-weight="700">Goal</text>`:'')});
+  const narrow=w<420;let ml='';for(let m=0;m<12;m++){if(narrow&&m%2)continue;ml+=`<text x="${X(new Date(y,m,15))}" y="${h-6}" fill="#a9c2de" font-size="12" text-anchor="middle">${MON[m].slice(0,narrow?1:3)}</text>`}
+  const ex=expected(c),tx=X(nx),ty=Y(cum),s=Math.max(1.1,Math.min(1.6,w/450));
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=`<defs><linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff" stop-opacity=".22"/><stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/></linearGradient></defs>${g}
+  <line x1="${L}" x2="${w-R+6}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+  <polygon points="${area}" fill="url(#gp)"/><polyline points="${tgt}" fill="none" stroke="#8fd3ff" stroke-width="2" stroke-dasharray="6 6"/>
+  <text x="${X(new Date(y,9,1))}" y="${Y(cumT(G,10))-10}" fill="#8fd3ff" font-size="12" text-anchor="end">Glide path</text>
+  <line x1="${tx}" x2="${tx}" y1="${top}" y2="${Y(0)}" stroke="rgba(255,255,255,.18)" stroke-dasharray="2 4"/>
+  <circle cx="${tx}" cy="${Y(ex)}" r="5" fill="none" stroke="#8fd3ff" stroke-width="2"><title>Pace today: ${money(ex)}</title></circle>
+  <polyline points="${pts.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#ff5c8a" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(${tx} ${ty-2}) rotate(${ang}) scale(${s}) translate(-12 -12)"><path d="${PLANE}" fill="#fff"/></g>
+   <text x="${Math.min(tx+14,w-R-40)}" y="${Math.max(14,ty-18)}" fill="#fff" font-size="13" font-weight="700">${money(cum)}</text>${ml}`;
+}
+const ro=new ResizeObserver(()=>drawClimb());ro.observe(svg);
+
+/* ---------- settings ---------- */
+const GF=[['revenue','Revenue goal ($)'],['hangars','Hangars live (new + woken)'],['listings','Marketplace listings'],['brokers','Brokers signed'],['boosts','Boosts sold'],['plans','Paid plans sold'],['members','Pilot memberships'],['touches','Touches per day']];
+function renderSettings(c){
+  const sec=$('#settings');sec.hidden=!(S.canEdit||S.offline);if(sec.hidden)return;
+  if(S.setDirty||(sec.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))return;
+  $('#setNote').textContent=S.offline?'Practice mode: changes here are not saved.':'A bonus is a flat amount plus a percent of the win\'s first-year value, and everyone on this page sees what each win pays.';
+  $('#goalFields').innerHTML=GF.map(([k,l])=>`<label class="f">${esc(l)} · ${c.year}<input type="number" min="0" id="g-${k}" value="${esc(k==='touches'?c.touches:c.goals[k])}"></label>`).join('');
+  $('#typeTable').innerHTML=`<thead><tr><th>Win</th><th class="r">Value $</th><th class="r">XP</th><th class="r">Bonus $</th><th class="r">Bonus %</th></tr></thead><tbody>${TYPES.map(t0=>{const t=c.types[t0.id];return `<tr><td>${esc(t.n)}<br><span class="tiny mute">${t.opts?esc(t.opts.map(o=>o.l).join(', ')):''}</span></td><td class="r">${t.opts?'<span class="mute">by option</span>':`<input type="number" min="0" id="v-${t.id}" value="${esc(t.value)}">`}</td><td class="r">${t.opts?'<span class="mute">by option</span>':`<input type="number" min="0" id="x-${t.id}" value="${esc(t.xp)}">`}</td><td class="r"><input type="number" min="0" step="0.5" id="b-${t.id}" value="${esc(t.bonus)}"></td><td class="r"><input type="number" min="0" max="100" id="p-${t.id}" value="${esc(t.pct)}"></td></tr>`}).join('')}</tbody>`;
+}
+function readSettings(){
+  const goals={},types={};GF.forEach(([k])=>{if(k!=='touches')goals[k]=num($('#g-'+k).value)});
+  TYPES.forEach(t=>{const o={bonus:num($('#b-'+t.id).value),pct:num($('#p-'+t.id).value)};if(!t.opts){o.value=num($('#v-'+t.id).value);o.xp=num($('#x-'+t.id).value)}types[t.id]=o});
+  return {year:C().year,headStart:C().headStart,touches:num($('#g-touches').value)||PLAN.touches,goals,types};
+}
+async function saveSettings(body){
+  if(!S.db){S.settings=body;render();$('#setMsg').textContent='Applied for this visit only.';return}
+  try{const r=await S.db.doc('settings/main').set(body);S.settings=(r&&r.data)||body;S.setDirty=false;render();$('#setMsg').textContent='Saved.'}catch(e){$('#setMsg').textContent=e&&e.code==='invalid_argument'?'Only admins can change settings.':'Could not save. Try again.'}
+}
+
+/* ---------- log a win ---------- */
+function openModal(restore){
+  if(!restore)S.draft={step:1};
+  $('#scrim').classList.add('open');drawSheet();
+}
+function closeModal(){S.draft=null;$('#scrim').classList.remove('open');$('#logBtn').focus()}
+function drawSheet(){
+  const c=C(),d=S.draft;if(!d)return;
+  if(d.step===1){
+    const grp=p=>TYPES.filter(t=>t.p===p).map(t0=>{const t=c.types[t0.id];const vs=t.opts?t.opts.map(o=>o.v):[],hint=t.opts?'+'+money(Math.min(...vs))+' to '+money(Math.max(...vs))+(t.fy?' first year':''):(t.value?'+'+money(t.value)+' est.':'+'+t.xp+' XP');return `<button class="tile" data-act="pick" data-t="${t.id}">${ico(t.ic)}<span><b>${esc(t.n)}</b><span>${esc(t.h)}</span><br><span style="color:var(--pink)">${esc(hint)}</span></span></button>`}).join('');
+    $('#sheet').innerHTML=`<div class="shead"><h3 id="sheetTitle">What did you land?</h3><button class="x" data-act="close" aria-label="Close">${'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</button></div><p class="grp">HangarNight</p><div class="tiles">${grp('HN')}</div><p class="grp">Hangar Marketplace</p><div class="tiles">${grp('HM')}</div>`;
+    const f=$('#sheet .tile');f&&f.focus();return;
+  }
+  const t=c.types[d.type];if(d.opt==null&&t.opts)d.opt=t.def||0;
+  $('#sheet').innerHTML=`<div class="shead"><div><button class="link" data-act="back" style="padding:0;min-height:32px">Back</button><h3 id="sheetTitle">${esc(t.n)}</h3></div><button class="x" data-act="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  ${t.opts?`<div class="opts" role="group" aria-label="Which one">${t.opts.map((o,k)=>`<button class="opt" data-act="opt" data-k="${k}" aria-pressed="${d.opt===k}">${esc(o.l)}</button>`).join('')}</div>`:''}
+  <form class="form" id="winForm">
+   <label class="f full">Who or what<input id="w-name" autocomplete="off" placeholder="Business or person, e.g. Skyline Aviation" value="${esc(d.name||'')}"></label>
+   <label class="f">Airport<input id="w-airport" autocomplete="off" maxlength="5" placeholder="KBFI" value="${esc(d.airport||'')}" style="text-transform:uppercase"></label>
+   <label class="f">State<select id="w-state"><option value="">Pick one</option>${STATES.map(s=>`<option${d.state===s?' selected':''}>${s}</option>`).join('')}</select></label>
+   <label class="f">Date<input type="date" id="w-date" value="${esc(d.date||today())}"></label>
+   <label class="f">Note<input id="w-note" autocomplete="off" placeholder="Optional" value="${esc(d.note||'')}"></label>
+  </form>
+  <p class="preview" id="wPrev"></p>
+  <div class="btns"><button class="cta" data-act="save" style="flex:1;justify-content:center">Log it</button></div>`;
+  prev();$('#w-name').focus();
+}
+function winVals(){const c=C(),d=S.draft,t=c.types[d.type],o=t.opts?t.opts[d.opt||0]:null;const value=o?o.v:t.value,xp=o?o.xp:t.xp;return {t,value,xp,bonus:Math.round(bonusOf(t,value)*100)/100,opt:o?d.opt||0:null}}
+function prev(){const v=winVals();$('#wPrev').innerHTML=`Adds <b>${money(v.value)}</b> to the goal · <b>+${v.xp} XP</b>${v.bonus?` · <b>${money(v.bonus,v.bonus%1?2:0)}</b> bonus`:''}`}
+async function saveWin(){
+  const c=C(),d=S.draft,v=winVals();
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(d.date||'')?d.date:today();
+  const body={type:d.type,opt:v.opt,value:v.value,xp:v.xp,bonus:v.bonus,name:String(d.name||'').trim().slice(0,80),airport:String(d.airport||'').trim().toUpperCase().slice(0,5),state:STATES.includes(d.state)?d.state:'',note:String(d.note||'').trim().slice(0,200),date,ts:Date.now(),by:S.me};
+  const before=snapshotProgress(c);
+  let id;
+  if(S.db){const ref=S.db.collection('wins').doc();id=ref.id;S.wins=S.wins.concat([Object.assign({id},body)]);
+    ref.set(body).catch(e=>{S.wins=S.wins.filter(x=>x.id!==id);render();toast(e&&e.code==='invalid_argument'?'You have view-only access, so that win was not saved.':e&&e.code==='quota_exceeded'?'The tracker is full. Ask the owner to archive old wins.':'That win did not save. Try again.');if(e&&e.code==='invalid_argument'){S.canWrite=false;render()}})}
+  else{id='local'+Date.now();S.wins=S.wins.concat([Object.assign({id},body)])}
+  closeModal();render();
+  const after=snapshotProgress(C());
+  let msg=v.t.n+' logged.';
+  const k=v.t.cat,i=pIdx(date,c);if(i===curIdx(c)){const tg=after.tg[k],n=after.cc[k];if(tg&&n>=tg&&before.cc[k]<tg)msg=CATS.find(x=>x.id===k).l+': mission complete!';else if(tg&&n<tg)msg+=' '+(tg-n)+' to go this month.'}
+  celebrate(v.value?'+'+money(v.value):'+'+v.xp+' XP',msg);
+  if(after.rank>before.rank)setTimeout(()=>promote(RANKS[after.rank][1]),1900);
+  toast(msg,()=>removeWin(id));
+}
+function snapshotProgress(c){const i=curIdx(c),cc=catCounts(yearWins(c).filter(w=>pIdx(w.date,c)===i)),tg={};CATS.forEach(k=>tg[k.id]=monT(c.goals[k.id],i));return {cc,tg,rank:rankOf(xpOf(S.me))}}
+async function removeWin(id){
+  const keep=S.wins;S.wins=S.wins.filter(x=>x.id!==id);render();
+  if(S.db&&!String(id).startsWith('local')){try{await S.db.doc('wins/'+id).delete()}catch(e){S.wins=keep;render();toast('Could not remove that win.')}}
+}
+
+/* ---------- touches ---------- */
+function tap(k,delta){
+  if(!S.canWrite)return;
+  const d=today(),id=safe(S.me)+'_'+d;let a=S.acts.find(x=>x.id===id);
+  if(!a){a={id,by:S.me,date:d,call:0,email:0,text:0,meet:0};S.acts=S.acts.concat([a])}else{a=Object.assign({},a);S.acts=S.acts.map(x=>x.id===id?a:x)}
+  const before=actTotal(a);a[k]=Math.max(0,num(a[k])+delta);pend[id]=a;
+  if(delta>0)lastTaps.push(k);
+  const c=C();renderToday(c);renderRank(c);renderCrew(c);
+  if(delta>0&&before<c.touches&&actTotal(a)>=c.touches)celebrate(c.touches+' touches','Daily target hit. Streak alive.');
+  clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),700);
+}
+async function flush(id){
+  if(!S.db){delete pend[id];return}
+  if(writing[id]){dirty[id]=true;return}
+  writing[id]=true;const a=pend[id];
+  try{await S.db.doc('activity/'+id).set({by:a.by,date:a.date,call:num(a.call),email:num(a.email),text:num(a.text),meet:num(a.meet)})}
+  catch(e){if(e&&e.code==='invalid_argument'){S.canWrite=false;toast('You have view-only access, so taps are not saved.');render()}}
+  writing[id]=false;if(dirty[id]){dirty[id]=false;flush(id)}else delete pend[id];
+}
+
+/* ---------- fx ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function celebrate(amt,msg){
+  const cel=$('#cel');$('#celAmt').textContent=amt;$('#celMsg').textContent=msg;cel.classList.remove('go');void cel.offsetWidth;cel.classList.add('show','go');
+  clearTimeout(cel._t);cel._t=setTimeout(()=>cel.classList.remove('show','go'),reduce?1200:1950);
+  if(reduce)return;
+  const cv=$('#fx'),cx=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ff5c8a','#8fd3ff','#ffffff','#ffc2d4'],P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*14-4,r:Math.random()*6+3,c:cols[Math.random()*4|0],a:Math.random()*6,s:(Math.random()-.5)*.3}));
+  let f=0;const step=()=>{cx.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.vy+=.42;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,1-f/110);cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()});if(++f<110)requestAnimationFrame(step);else cx.clearRect(0,0,cv.width,cv.height)};step();
+}
+function promote(r){S.draft=null;$('#scrim').classList.add('open');$('#sheet').innerHTML=`<div class="promo"><p class="goalLabel">New rating</p><p class="rankName">${ico('wings')}${esc(r)}</p><p class="mute">Logged enough hours for the next rating. Keep climbing.</p><div class="btns" style="justify-content:center"><button class="cta" data-act="close">Keep climbing</button></div></div>`;celebrate('Promoted',r)}
+let toastT;
+function toast(t,undo){$('#toastTxt').textContent=t;const b=$('#toastBtn');b.hidden=!undo;b.onclick=()=>{undo();$('#toast').classList.remove('show')};$('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('show'),7000)}
+function note(t){const n=$('#note');n.textContent=t||'';n.hidden=!t}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='open')openModal();
+  else if(a==='close')closeModal();
+  else if(a==='pick'){S.draft={step:2,type:b.dataset.t};drawSheet()}
+  else if(a==='back'){S.draft={step:1};drawSheet()}
+  else if(a==='opt'){S.draft.opt=Number(b.dataset.k);document.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed',x===b));prev()}
+  else if(a==='save')saveWin();
+  else if(a==='tap')tap(b.dataset.k,1);
+  else if(a==='untap'){const k=lastTaps.pop();if(k)tap(k,-1)}
+  else if(a==='rm'){const id=b.dataset.id;if(sureId===id){sureId=null;removeWin(id)}else{sureId=id;clearTimeout(sureT);sureT=setTimeout(()=>{sureId=null;renderFeed(C())},4000);renderFeed(C())}}
+  else if(a==='saveSet')saveSettings(readSettings());
+  else if(a==='resetSet'){const s={year:PLAN.year,headStart:PLAN.headStart,touches:PLAN.touches,goals:Object.assign({},PLAN.goals),types:{}};saveSettings(s).then(()=>{S.settings=S.db?S.settings:s;renderSettings(C())})}
+});
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#scrim').classList.contains('open'))closeModal()});
+document.addEventListener('input',e=>{const id=e.target.id||'';if(S.draft&&id.startsWith('w-')){S.draft[id.slice(2)]=e.target.value;if(id==='w-airport')e.target.value=e.target.value.toUpperCase()}});
+document.addEventListener('change',e=>{const id=e.target.id||'';if(S.draft&&id.startsWith('w-'))S.draft[id.slice(2)]=e.target.value});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='winForm')saveWin()});
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#settings'))S.setDirty=true});
+
+/* ---------- data (Hangar Marketplace admin API) ---------- */
+const API='/api/admin/sales',pw={},pr=new Set();
+function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
+async function call(op,payload){
+  const r=await fetch(API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op},payload))});
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.code=r.status===401||r.status===403?'invalid_argument':'unavailable';if(e.code==='invalid_argument')note('Your admin sign-in has ended. Sign in again, then reload this page.');throw e}
+  return r.json();
+}
+/* Same shape the page already uses: collection().doc().set(), doc(path).set() / .delete() */
+const apiDb={
+  collection:()=>({doc:()=>{const id=uuid();return {id,set:body=>{pw[id]=Object.assign({id},body);return call('win.add',{id,win:body}).finally(()=>{delete pw[id]})}}}}),
+  doc:path=>{const [col,id]=path.split('/');return {
+    set:body=>col==='settings'?call('settings.set',{data:body}):col==='activity'?call('activity.set',{day:body.date,call:body.call,email:body.email,text:body.text,meet:body.meet}):Promise.reject(new Error('bad path')),
+    delete:()=>{pr.add(id);return call('win.remove',{id}).finally(()=>pr.delete(id))}
+  }}
+};
+let loading=false;
+async function load(){
+  if(loading)return;loading=true;
+  try{
+    const r=await fetch(API,{credentials:'same-origin',cache:'no-store'});
+    if(r.status===401||r.status===403){S.canWrite=false;note('Your admin sign-in has ended. Sign in again, then reload this page.');render();return}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    S.db=apiDb;S.me=d.me||'me';S.names=d.names||{};S.canEdit=true;S.canWrite=true;
+    S.settings=d.settings||null;S.stats=d.stats||null;
+    const ws=(d.wins||[]).filter(w=>!pr.has(w.id));Object.values(pw).forEach(w=>{if(!ws.some(x=>x.id===w.id))ws.push(w)});S.wins=ws;
+    const got=(d.acts||[]).map(a=>pend[a.id]||a);Object.keys(pend).forEach(id=>{if(!got.some(a=>a.id===id))got.push(pend[id])});S.acts=got;
+    S.loaded=true;note('');$('#meName').textContent=S.names[S.me]||'';
+  }catch(e){note(S.loaded?'Could not refresh just now. What you see may be a few minutes old.':'Saved data is not available right now. Reload the page to try again.')}
+  finally{loading=false}
+  render();
+}
+render();load();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load()});
+setInterval(()=>{if(document.visibilityState==='visible'&&!S.draft)load()},120000);
+}
+</script>
+</body>
+</html>

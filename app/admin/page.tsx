@@ -23,7 +23,7 @@ import AdminRequestsManager, { type AdminRequest } from './AdminRequestsManager'
 import AdminAircraftRequestsManager from './AdminAircraftRequestsManager'
 import { listAircraftRequests } from '@/app/actions/aircraft'
 import { listAllAuthUsers } from '@/lib/authUsers'
-import { Star, Building2, Users, Home, MessageSquare } from 'lucide-react'
+import { Star, Building2, Users, Home, MessageSquare, Trophy } from 'lucide-react'
 
 type BrokerApp = {
   id: string
@@ -186,6 +186,16 @@ export default async function AdminPage() {
           }}>
             <Star size={14} style={{ flexShrink: 0 }} /> Manage Featured
           </Link>
+          {/* Plain <a>: /admin/sales is a route handler serving its own HTML page, not an app page. */}
+          <a href="/admin/sales" style={{
+            display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+            padding: '0.45rem 0.9rem', borderRadius: '7px',
+            backgroundColor: '#0a2540', color: '#ffffff',
+            border: '1px solid #0a2540', fontWeight: '600',
+            fontSize: '0.825rem', textDecoration: 'none', whiteSpace: 'nowrap',
+          }}>
+            <Trophy size={14} style={{ flexShrink: 0, color: '#ff5c8a' }} /> Sales Flight Deck
+          </a>
         </div>
       </div>
 
