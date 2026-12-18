@@ -34,7 +34,7 @@ export const metadata = {
     default: 'Hangar Marketplace | Find & List Airplane Hangars for Sale or Lease',
     template: '%s | Hangar Marketplace',
   },
-  description: 'Search hundreds of aircraft hangars for sale, lease, and rent across the US. List your hangar for a one-time $25 (brokers list free). Find space at your airport today.',
+  description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport. List your hangar for a one-time $25 (brokers list free). Find space at your airport today.',
   keywords: ['airplane hangar', 'hangar for sale', 'hangar for lease', 'aircraft hangar rental', 't-hangar', 'aviation property', 'hangar space'],
   icons: {
     icon: [
@@ -65,13 +65,13 @@ export const metadata = {
     locale: 'en_US',
     url: SITE_URL,
     title: 'Hangar Marketplace | Find & List Airplane Hangars',
-    description: 'Search hundreds of aircraft hangars for sale, lease, and rent across the US.',
+    description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport.',
     images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'Hangar Marketplace' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Hangar Marketplace | Find & List Airplane Hangars',
-    description: 'Search hundreds of aircraft hangars for sale, lease, and rent across the US.',
+    description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport.',
     images: ['/og-default.png'],
   },
   robots: {
