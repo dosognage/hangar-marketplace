@@ -20,6 +20,7 @@ import { Sparkles, CreditCard, Warehouse, Home, Trees, Plane } from 'lucide-reac
 import { supabase } from '@/lib/supabase'
 import PhotoUploader from '@/app/components/PhotoUploader'
 import { createListing, getListingFeeInfo } from '@/app/actions/listing'
+import { OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 import { LEASE_TERMS } from '@/lib/leaseTerm'
 import { uploadPhotos } from '@/lib/uploadPhotos'
 import AirportAutocomplete, { type AirportSuggestion } from '@/app/components/AirportAutocomplete'
@@ -129,7 +130,6 @@ const IS_RENTAL = (t: string) => t === 'lease' || t === 'space'
 
 type FeeInfo = {
   trialActive:      boolean
-  trialEnds:        string | null
   feeHangar:        number
   feeHome:          number
   isVerifiedBroker: boolean
@@ -685,11 +685,8 @@ export default function SubmitForm({
               <Sparkles size={15} strokeWidth={2} />
             </span>
             <span>
-              <strong>Free to list:</strong> we&apos;re in our founding period
-              {feeInfo.trialEnds && (
-                <> through {new Date(feeInfo.trialEnds).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</>
-              )}
-              . No credit card needed.
+              <strong>Free to list through {OWNER_FREE_THROUGH_LONG}.</strong>{' '}
+              No card needed, and your listing stays free after that.
             </span>
           </div>
         ) : (

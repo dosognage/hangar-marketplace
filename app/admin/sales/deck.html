@@ -302,7 +302,7 @@ const PROJ=[{y:2026,rev:8000,hn:200,hm:150},{y:2027,rev:71000,hn:800,hm:600},{y:
 const MIX=[
  {l:'Hangars live on HangarNight',n:797,each:40,u:'hangars',s:'modeled first-year booking revenue'},
  {l:'Boosts',n:220,each:79,u:'boosts',s:'mostly 30-day at $79'},
- {l:'Owner listing fees',n:260,each:28,u:'paid listings',s:'40% of 650 listings; brokers list free'},
+ {l:'Owner listing fees',n:226,each:28,u:'paid listings',s:'owners list free through March 31, brokers always free'},
  {l:'Featured or Pro plans',n:6,each:1188,u:'plans',s:'Featured at $99 a month'},
  {l:'Pilot memberships',n:15,each:299,u:'members',s:'$299 a year'},
  {l:'Request plans',n:15,each:249,u:'plans',s:'Growth at $249 a year'}];
@@ -334,7 +334,7 @@ const TYPES=[
  {id:'hn_member',cat:'members',p:'HN',ic:'card',n:'Pilot membership',fy:true,h:'$34.99 a month or $299 a year',opts:[{l:'Annual $299',v:299,xp:100},{l:'Monthly $34.99',v:420,xp:100}],def:0,bonus:0,pct:20},
  {id:'hm_broker',cat:'brokers',p:'HM',ic:'badge',n:'Broker signed',h:'A licensed agent gets verified and lists free',value:0,xp:150,bonus:25,pct:0},
  {id:'hm_blist',cat:'listings',p:'HM',ic:'tag',n:'Broker listing',h:'A broker posts a listing (free)',value:0,xp:40,bonus:2,pct:0},
- {id:'hm_owner',cat:'listings',p:'HM',ic:'tag',n:'Owner listing',h:'A non-broker pays to list',opts:[{l:'Hangar $25',v:25,xp:60},{l:'Airport home $49',v:49,xp:70}],def:0,bonus:5,pct:0},
+ {id:'hm_owner',cat:'listings',p:'HM',ic:'tag',n:'Owner listing',h:'An owner posts a listing (free through March 31)',opts:[{l:'Hangar $25',v:25,xp:60},{l:'Airport home $49',v:49,xp:70},{l:'Free through March 31',v:0,xp:60}],def:new Date()<new Date('2027-04-01T00:00:00-10:00')?2:0,bonus:5,pct:0},
  {id:'hm_boost',cat:'boosts',p:'HM',ic:'boost',n:'Boost',h:'Sponsored placement on a listing',opts:[{l:'7 days $29',v:29,xp:40},{l:'30 days $79',v:79,xp:80},{l:'90 days $149',v:149,xp:120}],def:1,bonus:0,pct:20},
  {id:'hm_plan',cat:'plans',p:'HM',ic:'star',n:'Featured or Pro plan',fy:true,h:'Monthly plan for brokers and hosts',opts:[{l:'Featured $99/mo',v:1188,xp:400},{l:'Pro $299/mo',v:3588,xp:800}],def:0,bonus:0,pct:10},
  {id:'hm_request',cat:'plans',p:'HM',ic:'doc',n:'Request plan',h:'Operators who post hangar requests',opts:[{l:'Starter $149/yr',v:149,xp:100},{l:'Growth $249/yr',v:249,xp:150},{l:'Professional $399/yr',v:399,xp:200}],def:1,bonus:0,pct:20}];

@@ -9,6 +9,7 @@
  */
 import { HOST_TIERS, type HostTier, type HostTierSpec } from './stripe'
 import { supabaseAdmin } from './supabase-admin'
+import { ownerListingsFree } from './listingPromo'
 
 /**
  * Look up a host's effective tier as of right now. Cancelled and
@@ -40,6 +41,10 @@ export async function getHostTierSpec(userId: string): Promise<HostTierSpec> {
  *
  * Returns { ok: true } or { ok: false, reason } so callers can surface a
  * useful "upgrade to add more listings" error in the API response.
+ *
+ * No cap while owner listings are free: an owner with two hangars should not
+ * meet a $99/month upgrade halfway through a free offer. Every free listing
+ * still waits for admin review.
  */
 export async function canCreateAnotherListing(userId: string): Promise<
   | { ok: true; tier: HostTier; used: number; limit: number }
@@ -57,7 +62,7 @@ export async function canCreateAnotherListing(userId: string): Promise<
     .neq('status', 'rejected')
 
   const used = count ?? 0
-  const limit = spec.listingLimit
+  const limit = ownerListingsFree() ? Number.POSITIVE_INFINITY : spec.listingLimit
   if (used >= limit) {
     return {
       ok: false,

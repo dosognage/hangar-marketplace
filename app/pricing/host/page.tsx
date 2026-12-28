@@ -11,14 +11,19 @@
 
 import Link from 'next/link'
 import { HOST_TIERS } from '@/lib/stripe'
+import { ownerListingsFree, OWNER_FREE_THROUGH, OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 
 export const metadata = {
   title: 'List your hangar | HangarMarketplace',
-  description: 'Three ways to list your hangar on HangarMarketplace: Free for a single listing, Featured for visibility, Pro for unlimited and analytics.',
+  description: 'Three ways to list your hangar on Hangar Marketplace: a basic listing, Featured for visibility, or Pro for unlimited listings and analytics.',
 }
 
 export default function HostPricingPage() {
   const tiers = [HOST_TIERS.free, HOST_TIERS.featured, HOST_TIERS.pro]
+  // The basic tier has no monthly price, but outside the free offer a new
+  // owner listing carries a one-time fee, so the card has to say so.
+  const ownersFree = ownerListingsFree()
+  const hangarFee  = Number(process.env.LISTING_FEE_HANGAR ?? 25)
 
   return (
     <main style={{ maxWidth: '1100px', margin: '0 auto', padding: '3rem 1.25rem 5rem' }}>
@@ -30,7 +35,10 @@ export default function HostPricingPage() {
         </h1>
         <p style={{ margin: '0 auto', maxWidth: '600px', fontSize: '1rem', color: '#6b7280', lineHeight: 1.7 }}>
           Three ways to put your hangar in front of pilots and corporate flight departments
-          looking for storage. List for free, or upgrade for visibility and scale.
+          looking for storage.{' '}
+          {ownersFree
+            ? `List free through ${OWNER_FREE_THROUGH_LONG}, or upgrade for visibility and scale.`
+            : 'List for a one-time fee, or upgrade for visibility and scale.'}
         </p>
       </div>
 
@@ -75,9 +83,11 @@ export default function HostPricingPage() {
                 </span>
               )}
 
-              <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>{t.label}</h3>
+              <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.1rem', fontWeight: 700, color: '#111827' }}>{t.id === 'free' && !ownersFree ? 'Basic' : t.label}</h3>
               <p style={{ margin: '0 0 1.25rem', fontSize: '0.78rem', color: '#6b7280' }}>
-                {t.id === 'free'     && 'Get a single hangar listed at no cost.'}
+                {t.id === 'free'     && (ownersFree
+                  ? `List your hangars at no cost through ${OWNER_FREE_THROUGH}.`
+                  : 'Get a single hangar listed for a one-time fee.')}
                 {t.id === 'featured' && 'Get noticed by serious pilots and FBOs.'}
                 {t.id === 'pro'      && 'For brokers, FBOs, and multi-property operators.'}
               </p>
@@ -86,17 +96,20 @@ export default function HostPricingPage() {
               <div style={{ marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem' }}>
                   <span style={{ fontSize: '2.2rem', fontWeight: 800, color: accent }}>
-                    {t.cents === 0 ? 'Free' : `$${(t.cents / 100).toFixed(0)}`}
+                    {t.cents > 0 ? `$${(t.cents / 100).toFixed(0)}` : ownersFree ? 'Free' : `$${hangarFee}`}
                   </span>
                   {t.cents > 0 && (
                     <span style={{ fontSize: '0.85rem', color: '#9ca3af' }}>/month</span>
+                  )}
+                  {t.cents === 0 && !ownersFree && (
+                    <span style={{ fontSize: '0.85rem', color: '#9ca3af' }}>one time</span>
                   )}
                 </div>
               </div>
 
               {/* Features */}
               <ul style={{ margin: '0 0 1.75rem', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem', flex: 1 }}>
-                {t.features.map(f => (
+                {t.features.map(f => t.id === 'free' && ownersFree && f === '1 listing' ? `No listing limit through ${OWNER_FREE_THROUGH}` : f).map(f => (
                   <li key={f} style={{ display: 'flex', gap: '0.5rem', fontSize: '0.875rem', color: '#374151', lineHeight: 1.5 }}>
                     <span style={{ color: '#16a34a', flexShrink: 0 }}>✓</span>
                     {f}
@@ -105,7 +118,7 @@ export default function HostPricingPage() {
               </ul>
 
               {/* CTA */}
-              <Link href={t.id === 'free' ? '/listing/new' : `/dashboard/billing?upgrade=${t.id}`} style={{
+              <Link href={t.id === 'free' ? '/submit' : `/dashboard/billing?upgrade=${t.id}`} style={{
                 display: 'block',
                 textAlign: 'center',
                 padding: '0.75rem',
@@ -118,7 +131,7 @@ export default function HostPricingPage() {
                 fontWeight: 700,
                 marginTop: 'auto',
               }}>
-                {t.id === 'free'     && 'Start free →'}
+                {t.id === 'free'     && (ownersFree ? 'List free →' : 'List a hangar →')}
                 {t.id === 'featured' && 'Choose Featured →'}
                 {t.id === 'pro'      && 'Choose Pro →'}
               </Link>

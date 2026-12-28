@@ -17,6 +17,7 @@ import {
   Plane, MapPin, Heart, Bell, Search, FileText, MessageSquare,
   ChevronLeft, ChevronRight, Check, Eye,
 } from 'lucide-react'
+import { ownerListingsFree, OWNER_FREE_THROUGH, OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 import { markWelcomeSeen } from './actions'
 
 type Slide = {
@@ -91,7 +92,9 @@ export default function WelcomeTourClient(props: Props) {
       key:      'sell',
       eyebrow:  'Step 5 · Selling? List it yourself.',
       title:    'You can list your own hangar, home, or land.',
-      body:     'Hit the Submit Listing button anywhere on the site. Fill in the details, add photos, set a price. Free trial through June 19; after that, posting is a one-time fee per listing.',
+      body:     `Choose List a Property from the menu. Fill in the details, add photos, set a price. ${ownerListingsFree()
+                  ? `Owners list free through ${OWNER_FREE_THROUGH_LONG}.`
+                  : 'Posting is a one-time fee per listing. Brokers list free.'}`,
       icon:     <FileText size={24} />,
       accent:   '#16a34a',
       mock:     <SellMock />,
@@ -363,7 +366,7 @@ function SellMock() {
         <SellLine label="Photos"        value="3 uploaded" />
       </div>
       <p style={{ margin: '0.65rem 0 0', fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>
-        <Check size={12} style={{ verticalAlign: '-2px' }} /> Free during the launch trial · live within minutes
+        <Check size={12} style={{ verticalAlign: '-2px' }} /> {ownerListingsFree() ? `Free through ${OWNER_FREE_THROUGH}` : 'Live within minutes of payment'}
       </p>
     </div>
   )

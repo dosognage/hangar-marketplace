@@ -19,16 +19,20 @@ import { MapPin, Map as MapIcon, Bell, MessageSquare, Eye, Share2 } from 'lucide
 import { createServerClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getListingFeeInfo } from '@/app/actions/listing'
+import { ownerListingsFree, OWNER_FREE_THROUGH, OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 import AnalyticsEvent from '@/app/components/AnalyticsEvent'
 import SellerCta from './SellerCta'
 
 // Reads auth cookies and live listings on every request.
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: 'List Your Hangar for Sale or Lease',
-  description:
-    'Sell or lease your hangar to pilots searching your airport. One-time listing fee, no commission on the sale. Brokers list free.',
+export function generateMetadata(): Metadata {
+  return {
+    title: ownerListingsFree() ? 'List Your Hangar Free' : 'List Your Hangar for Sale or Lease',
+    description: ownerListingsFree()
+      ? `Sell or lease your hangar to pilots searching your airport. Free for owners through ${OWNER_FREE_THROUGH_LONG}. No commission on the sale.`
+      : 'Sell or lease your hangar to pilots searching your airport. One-time listing fee, no commission on the sale. Brokers list free.',
+  }
 }
 
 const PHOTO_BUCKET = 'listing-photos'
@@ -93,14 +97,14 @@ export default async function ListYourHangarPage() {
     getListingFeeInfo().catch(() => null),
     getExampleListing().catch(() => null),
   ])
-  const trialActive = feeInfo?.trialActive ?? false
+  const trialActive = ownerListingsFree()
   const hangarFee = feeInfo?.feeHangar ?? 25
   const homeFee = feeInfo?.feeHome ?? 49
 
   const ctaHref = signedIn ? '/submit' : '/signup?next=%2Fsubmit'
   const ctaLabel = trialActive ? 'List your hangar free' : `List your hangar for $${hangarFee}`
   const costLine = trialActive
-    ? 'Listing is free during our launch period. No commission on the sale.'
+    ? `Free through ${OWNER_FREE_THROUGH_LONG}. No card needed, no commission on the sale.`
     : `One-time fee. No commission on the sale. Airport homes are $${homeFee}.`
 
   const benefits = [
@@ -124,9 +128,13 @@ export default async function ListYourHangarPage() {
     {
       q: 'What does it cost?',
       a: trialActive
-        ? 'Listing is free during our launch period. We take no commission on the sale. Licensed real estate agents always list free.'
+        ? `Nothing. Owners list free through ${OWNER_FREE_THROUGH_LONG}, for hangars and airport homes, with no card needed. We take no commission on the sale. Licensed real estate agents always list free.`
         : `$${hangarFee} one time for a hangar, $${homeFee} for an airport home. We take no commission on the sale. Licensed real estate agents list free.`,
     },
+    ...(trialActive ? [{
+      q: `What happens after ${OWNER_FREE_THROUGH}?`,
+      a: `Anything you list by then stays free for as long as it is up. New listings after that cost $${hangarFee} one time for a hangar, or $${homeFee} for an airport home.`,
+    }] : []),
     { q: 'How long does my listing stay up?', a: 'Until you take it down or mark it sold. There is no expiration date.' },
     { q: 'Can I lease it instead of selling?', a: 'Yes. List it for sale or for lease, or list just the extra space in a hangar you share.' },
     { q: 'Who runs Hangar Marketplace?', a: 'It was built by an airline pilot who got tired of hunting for hangar space with no central place to look.' },
@@ -146,7 +154,11 @@ export default async function ListYourHangarPage() {
         marginBottom: '3.5rem',
       }}>
         <div>
-          <p style={eyebrowStyle}>For hangar owners</p>
+          {trialActive ? (
+            <p style={freeBadgeStyle}>Free for owners through {OWNER_FREE_THROUGH}</p>
+          ) : (
+            <p style={eyebrowStyle}>For hangar owners</p>
+          )}
           <h1 style={{ margin: '0 0 1rem', fontSize: 'clamp(1.9rem, 5vw, 2.6rem)', fontWeight: 800, color: '#111827', lineHeight: 1.15 }}>
             Sell or lease your hangar to the pilots looking for one.
           </h1>
@@ -273,6 +285,17 @@ const eyebrowStyle: React.CSSProperties = {
   letterSpacing: '0.08em',
   textTransform: 'uppercase',
   color: '#2563eb',
+}
+
+const freeBadgeStyle: React.CSSProperties = {
+  display: 'inline-block',
+  margin: '0 0 0.9rem',
+  padding: '0.4rem 0.85rem',
+  borderRadius: '9999px',
+  backgroundColor: '#dcfce7',
+  color: '#166534',
+  fontSize: '0.9rem',
+  fontWeight: 700,
 }
 
 const h2Style: React.CSSProperties = {

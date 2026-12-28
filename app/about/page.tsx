@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { createServerClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { isAdminEmail } from '@/lib/auth-admin'
+import { ownerListingsFree, OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 import AboutPhotoEditor from './AboutPhotoEditor'
 
 // /about touches supabaseAdmin (to look up the founder photo) and auth cookies
@@ -120,7 +121,9 @@ export default async function AboutPage() {
           To become the go-to marketplace for aviation real estate in the United States: a platform where pilots find hangar space without the runaround, owners get their listings in front of the right buyers, and brokers have a professional home for their aviation inventory.
         </p>
         <p style={{ ...bodyStyle, marginBottom: 0 }}>
-          Brokers list free, and non-brokers pay one small, one-time fee. You keep everything you earn. We're here to make the aviation real estate market work the way it should have all along.
+          {ownerListingsFree()
+            ? `Owners list free through ${OWNER_FREE_THROUGH_LONG}, and brokers always list free.`
+            : 'Brokers list free, and non-brokers pay one small, one-time fee.'}{' '}You keep everything you earn. We're here to make the aviation real estate market work the way it should have all along.
         </p>
       </section>
 

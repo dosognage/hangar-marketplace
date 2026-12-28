@@ -722,7 +722,7 @@ export function newListingAdminEmail(opts: {
   contactName:  string
   contactEmail: string
   listedBy:     string   // "Mandy Chiota, EG Realty (verified broker)" or "Private seller"
-  feeLabel:     string   // "Broker listing, no fee" / "Free trial listing" / "$25 listing fee paid"
+  feeLabel:     string   // "Broker listing, no fee" / "Free owner listing" / "$25 listing fee paid"
   kind:         AdminListingAlertKind
   heldReason?:  string   // kind 'held': why, as a clause ("Stripe rated the payment elevated risk")
 }): { subject: string; html: string } {

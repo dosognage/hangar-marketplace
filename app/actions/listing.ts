@@ -10,6 +10,7 @@ import { resolveBrokerProfileId } from '@/lib/auth-broker'
 import { after } from 'next/server'
 import { notifyAdminsOfNewListing } from '@/lib/adminAlerts'
 import { parseLeaseTerm } from '@/lib/leaseTerm'
+import { ownerListingsFree } from '@/lib/listingPromo'
 
 export type ListingFormData = {
   title: string
@@ -162,17 +163,6 @@ async function resumeSubmission(
 }
 
 /**
- * Returns true if today is before the free-trial cutoff date.
- * LISTING_TRIAL_ENDS should be an ISO date string, e.g. "2026-06-19".
- * If the env var is missing, the trial is considered active (always free).
- */
-function isTrialActive(): boolean {
-  const trialEnds = process.env.LISTING_TRIAL_ENDS
-  if (!trialEnds) return true
-  return new Date() < new Date(trialEnds)
-}
-
-/**
  * Insert a new listing.
  *
  * Uses supabaseAdmin to bypass RLS — auth is verified via the cookie
@@ -227,8 +217,9 @@ export async function createListing(data: ListingFormData): Promise<CreateListin
   // Drafts skip every monetization + review decision: they're always stored as
   // 'draft' regardless of broker/trial status. The user explicitly comes back
   // and clicks Publish to kick off the real flow.
-  const trialFree       = !isDraft && !isBroker && isTrialActive()
-  const paymentRequired = !isDraft && !isBroker && !isTrialActive()
+  const ownersFree      = ownerListingsFree()
+  const trialFree       = !isDraft && !isBroker && ownersFree
+  const paymentRequired = !isDraft && !isBroker && !ownersFree
 
   const feeAmountDollars = isHangar
     ? Number(process.env.LISTING_FEE_HANGAR ?? 25)
@@ -385,13 +376,10 @@ export async function createListing(data: ListingFormData): Promise<CreateListin
  */
 export async function getListingFeeInfo(): Promise<{
   trialActive:       boolean
-  trialEnds:         string | null
   feeHangar:         number
   feeHome:           number
   isVerifiedBroker:  boolean
 }> {
-  const trialEnds = process.env.LISTING_TRIAL_ENDS ?? null
-
   // Best-effort broker check. If the cookie session isn't available (e.g. the
   // page is being prerendered), we fall through to false — the banner is
   // purely cosmetic and not a security boundary. Even so, source the answer
@@ -407,8 +395,7 @@ export async function getListingFeeInfo(): Promise<{
   }
 
   return {
-    trialActive: isTrialActive(),
-    trialEnds,
+    trialActive: ownerListingsFree(),
     feeHangar:   Number(process.env.LISTING_FEE_HANGAR ?? 25),
     feeHome:     Number(process.env.LISTING_FEE_HOME   ?? 49),
     isVerifiedBroker,

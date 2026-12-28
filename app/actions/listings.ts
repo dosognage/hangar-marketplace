@@ -14,6 +14,7 @@ import { createServerClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { resolveBrokerProfileId } from '@/lib/auth-broker'
 import { parseLeaseTerm } from '@/lib/leaseTerm'
+import { ownerListingsFree } from '@/lib/listingPromo'
 import { notifyAdminsOfNewListing } from '@/lib/adminAlerts'
 
 // Accept literal 0 for optional numeric fields (HOA, tax). Empty string → null.
@@ -23,13 +24,6 @@ function parseOptionalNumber(raw: FormDataEntryValue | null): number | null {
   if (s === '') return null
   const n = Number(s)
   return Number.isFinite(n) ? n : null
-}
-
-// Mirror createListing's trial logic so edit→publish lands on the same status.
-function isTrialActive(): boolean {
-  const end = process.env.LISTING_TRIAL_ENDS
-  if (!end) return true
-  return new Date() < new Date(end)
 }
 
 // ── Delete listing ─────────────────────────────────────────────────────────
@@ -151,6 +145,9 @@ export async function updateListing(
     && existing.trial_listing !== true
 
   let nextStatus: string
+  // A draft published while owner listings are free is a free listing for
+  // good, the same as one submitted straight from the form.
+  let publishedFree = false
   if (existing.status === 'draft') {
     if (saveMode === 'publish') {
       // Publish gate mirrors createListing: broker → approved, trial → pending,
@@ -158,8 +155,9 @@ export async function updateListing(
       // yet so after-trial non-brokers land on pending_payment and can finish
       // via an admin action.
       nextStatus = isBroker ? 'approved'
-                : isTrialActive() ? 'pending'
+                : ownerListingsFree() ? 'pending'
                 : 'pending_payment'
+      publishedFree = nextStatus === 'pending'
     } else {
       nextStatus = 'draft'
     }
@@ -248,6 +246,7 @@ export async function updateListing(
                                  ? parseOptionalNumber(formData.get('leasehold_years_remaining'))
                                  : null,
     status: nextStatus,
+    ...(publishedFree ? { trial_listing: true } : {}),
   }
 
   // Use admin client for the write — RLS UPDATE policies typically only
@@ -262,6 +261,17 @@ export async function updateListing(
     after(() =>
       notifyAdminsOfNewListing(listingId, { edited: true })
         .catch(e => console.error('[updateListing] admin edit alert failed:', e)),
+    )
+  }
+
+  // A published draft, or an edit to a live free listing, just joined the
+  // review queue and is hidden until it is approved. Say so, or it sits
+  // there until someone happens to open the admin panel. A listing already
+  // waiting has had its alert.
+  if (nextStatus === 'pending' && existing.status !== 'pending') {
+    after(() =>
+      notifyAdminsOfNewListing(listingId)
+        .catch(e => console.error('[updateListing] admin review alert failed:', e)),
     )
   }
 

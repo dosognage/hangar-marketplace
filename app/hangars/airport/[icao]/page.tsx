@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { stateToSlug } from '@/lib/states'
+import { ownerListingsFree, OWNER_FREE_THROUGH } from '@/lib/listingPromo'
 import HangarNightCrossPromo from '@/app/components/HangarNightCrossPromo'
 import type { Metadata } from 'next'
 
@@ -97,7 +98,7 @@ export default async function AirportHangarsPage({ params }: Props) {
       <div style={{ maxWidth: '700px', margin: '3rem auto', textAlign: 'center', padding: '0 1rem' }}>
         <h1 style={{ fontSize: '1.5rem', marginBottom: '0.75rem' }}>Hangars at {airportName} ({code})</h1>
         <p style={{ color: '#6b7280', marginBottom: '2rem', lineHeight: 1.6 }}>
-          No hangars are currently listed at {code}. If you have hangar space here, list it (brokers list free), or post a request to let owners know you&apos;re looking.
+          No hangars are currently listed at {code}. If you have hangar space here, list it {ownerListingsFree() ? `free through ${OWNER_FREE_THROUGH}` : '(brokers list free)'}, or post a request to let owners know you&apos;re looking.
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
           <Link href="/submit" style={{ padding: '0.65rem 1.35rem', backgroundColor: '#111827', color: 'white', borderRadius: '8px', textDecoration: 'none', fontWeight: '600', fontSize: '0.9rem' }}>

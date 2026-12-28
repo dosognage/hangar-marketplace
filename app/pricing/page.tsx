@@ -15,6 +15,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Plane, Zap, Home, ClipboardList, TrendingDown, RefreshCw } from 'lucide-react'
+import { ownerListingsFree, OWNER_FREE_THROUGH, OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 
 type Cadence = 'annual' | 'monthly'
 
@@ -130,6 +131,7 @@ const TIERS = [
 
 export default function PricingPage() {
   const [cadence, setCadence] = useState<Cadence>('annual')
+  const ownersFree = ownerListingsFree()
 
   return (
     <div style={{ paddingBottom: '4rem' }}>
@@ -154,7 +156,9 @@ export default function PricingPage() {
           Pay only for what you post
         </h1>
         <p style={{ margin: '0 auto', maxWidth: '540px', fontSize: '1rem', color: '#6b7280', lineHeight: 1.7 }}>
-          Brokers list free. Non-brokers pay a one-time $25 to list a hangar. Hangar{' '}
+          {ownersFree
+            ? `Owners list free through ${OWNER_FREE_THROUGH}, and brokers always list free.`
+            : 'Brokers list free. Non-brokers pay a one-time $25 to list a hangar.'}{' '}Hangar{' '}
           <strong>requests</strong> are priced to scale from a pilot needing a spot for the night
           all the way up to a corporate dispatcher managing dozens of aircraft.
         </p>
@@ -267,8 +271,10 @@ export default function PricingPage() {
         }}>
           <HowItWorksItem
             icon={<Home size={28} />}
-            title="Brokers list free"
-            body="Verified brokers list at no cost. Non-brokers pay a one-time $25 per hangar listing ($49 for an airport home)."
+            title={ownersFree ? 'Listing is free' : 'Brokers list free'}
+            body={ownersFree
+              ? `Owners list hangars and airport homes free through ${OWNER_FREE_THROUGH_LONG}. After that, a new listing is a one-time $25 for a hangar or $49 for an airport home. Verified brokers always list free.`
+              : 'Verified brokers list at no cost. Non-brokers pay a one-time $25 per hangar listing ($49 for an airport home).'}
           />
           <HowItWorksItem
             icon={<ClipboardList size={28} />}
@@ -349,7 +355,9 @@ export default function PricingPage() {
           Growth and above include multiple team seats. Enterprise includes unlimited seats, making it the right choice for full dispatch teams or flight departments where several people manage requests.
         </Faq>
         <Faq q="Is there a free trial?">
-          Brokers list free. Non-brokers pay a one-time $25 per hangar listing, so there is nothing to trial. For requests, we don't offer a free trial, but a one-time Standard request at $7.99 lets you test the platform before committing to a subscription.
+          {ownersFree
+            ? `Owners list free through ${OWNER_FREE_THROUGH_LONG}, and brokers always list free.`
+            : 'Brokers list free. Non-brokers pay a one-time $25 per hangar listing, so there is nothing to trial.'}{' '}For requests, we don't offer a free trial, but a one-time Standard request at $7.99 lets you test the platform before committing to a subscription.
         </Faq>
         <Faq q="How do I cancel?">
           You can cancel your subscription at any time through the billing portal (no penalty, no phone call required). Your subscription remains active until the end of the paid period.

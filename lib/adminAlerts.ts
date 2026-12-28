@@ -97,7 +97,7 @@ export async function notifyAdminsOfNewListing(
 
   const feeLabel =
     listing.broker_profile_id ? 'Broker listing, no fee' :
-    listing.trial_listing     ? 'Free trial listing' :
+    listing.trial_listing     ? 'Free owner listing' :
     listing.listing_fee_paid  ? `${money(Number(listing.listing_fee_amount ?? 0))} listing fee paid` :
     'Listing fee not paid yet'
 

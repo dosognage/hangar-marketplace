@@ -1,4 +1,4 @@
-import type { Viewport } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import './globals.css'
 import { createServerClient } from '@/lib/supabase-server'
@@ -19,6 +19,8 @@ import HomeAirportWidget from '@/app/components/HomeAirportWidget'
 import GoogleAnalytics from '@/app/components/GoogleAnalytics'
 import MetaPixel from '@/app/components/MetaPixel'
 import MetaPixelPageViews from '@/app/components/MetaPixelPageViews'
+import OwnerPromoStrip from '@/app/components/OwnerPromoStrip'
+import { ownerListingsFree, OWNER_FREE_THROUGH, OWNER_FREE_THROUGH_LONG } from '@/lib/listingPromo'
 import { Plane } from 'lucide-react'
 
 // The root layout reads auth cookies and queries Supabase on every request
@@ -28,57 +30,63 @@ export const dynamic = 'force-dynamic'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://hangarmarketplace.com'
 
-export const metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: 'Hangar Marketplace | Find & List Airplane Hangars for Sale or Lease',
-    template: '%s | Hangar Marketplace',
-  },
-  description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport. List your hangar for a one-time $25 (brokers list free). Find space at your airport today.',
-  keywords: ['airplane hangar', 'hangar for sale', 'hangar for lease', 'aircraft hangar rental', 't-hangar', 'aviation property', 'hangar space'],
-  icons: {
-    icon: [
-      { url: '/favicon.svg',       type: 'image/svg+xml' },
-      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
-      { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
-    ],
-    apple: [
-      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-    ],
-    other: [
-      { rel: 'mask-icon', url: '/favicon.svg', color: '#1a3a5c' },
-    ],
-  },
-  // PWA / iOS web-app integration. Pairs with app/manifest.ts so users who
-  // tap "Add to Home Screen" from Safari get a real app icon and a
-  // fullscreen launch experience (no browser chrome). Next.js auto-injects
-  // the <link rel="manifest"> tag pointing at /manifest.webmanifest, so no
-  // explicit `manifest:` field is needed.
-  appleWebApp: {
-    capable:        true,
-    title:          'Hangar Marketplace',
-    statusBarStyle: 'black-translucent',
-  },
-  openGraph: {
-    siteName: 'Hangar Marketplace',
-    type: 'website',
-    locale: 'en_US',
-    url: SITE_URL,
-    title: 'Hangar Marketplace | Find & List Airplane Hangars',
-    description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport.',
-    images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'Hangar Marketplace' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Hangar Marketplace | Find & List Airplane Hangars',
-    description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport.',
-    images: ['/og-default.png'],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, 'max-image-preview': 'large' as const },
-  },
+// Built per request, not once per server start, so the description drops the
+// free offer the day it ends.
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: 'Hangar Marketplace | Find & List Airplane Hangars for Sale or Lease',
+      template: '%s | Hangar Marketplace',
+    },
+    description: ownerListingsFree()
+      ? `Search aircraft hangars for sale, lease, and rent across the US, by airport. Owners list free through ${OWNER_FREE_THROUGH}. Find space at your airport today.`
+      : 'Search aircraft hangars for sale, lease, and rent across the US, by airport. List your hangar for a one-time $25 (brokers list free). Find space at your airport today.',
+    keywords: ['airplane hangar', 'hangar for sale', 'hangar for lease', 'aircraft hangar rental', 't-hangar', 'aviation property', 'hangar space'],
+    icons: {
+      icon: [
+        { url: '/favicon.svg',       type: 'image/svg+xml' },
+        { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+        { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
+      ],
+      apple: [
+        { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      ],
+      other: [
+        { rel: 'mask-icon', url: '/favicon.svg', color: '#1a3a5c' },
+      ],
+    },
+    // PWA / iOS web-app integration. Pairs with app/manifest.ts so users who
+    // tap "Add to Home Screen" from Safari get a real app icon and a
+    // fullscreen launch experience (no browser chrome). Next.js auto-injects
+    // the <link rel="manifest"> tag pointing at /manifest.webmanifest, so no
+    // explicit `manifest:` field is needed.
+    appleWebApp: {
+      capable:        true,
+      title:          'Hangar Marketplace',
+      statusBarStyle: 'black-translucent',
+    },
+    openGraph: {
+      siteName: 'Hangar Marketplace',
+      type: 'website',
+      locale: 'en_US',
+      url: SITE_URL,
+      title: 'Hangar Marketplace | Find & List Airplane Hangars',
+      description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport.',
+      images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'Hangar Marketplace' }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Hangar Marketplace | Find & List Airplane Hangars',
+      description: 'Search aircraft hangars for sale, lease, and rent across the US, by airport.',
+      images: ['/og-default.png'],
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, 'max-image-preview': 'large' as const },
+    },
+  }
 }
 
 // Viewport + theme color. The theme_color matches the deep navy used
@@ -182,6 +190,8 @@ export default async function RootLayout({
   }
 
   // JSON-LD structured data — signals site structure to Google for sitelinks
+  const ownersFree = ownerListingsFree()
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -220,7 +230,7 @@ export default async function RootLayout({
           { '@type': 'WebPage', name: 'Airport Homes',     url: `${SITE_URL}/airport-homes`,    description: 'Residential properties on or near airports — live where you fly.' },
           { '@type': 'WebPage', name: 'Hangar Requests',   url: `${SITE_URL}/requests`,         description: 'Pilots looking for hangar space — post or browse requests.' },
           { '@type': 'WebPage', name: 'Find a Broker',     url: `${SITE_URL}/brokers`,          description: 'Verified aviation property brokers across the United States.' },
-          { '@type': 'WebPage', name: 'List a Property',   url: `${SITE_URL}/submit`,           description: 'List your hangar or aviation property. Brokers list free.' },
+          { '@type': 'WebPage', name: 'List a Property',   url: `${SITE_URL}/submit`,           description: ownersFree ? `List your hangar or aviation property free through ${OWNER_FREE_THROUGH_LONG}.` : 'List your hangar or aviation property. Brokers list free.' },
           { '@type': 'WebPage', name: 'Sign In',           url: `${SITE_URL}/login`,            description: 'Sign in to your Hangar Marketplace account.' },
         ],
       },
@@ -359,6 +369,7 @@ export default async function RootLayout({
                 )}
               </div>
             </nav>
+            {ownersFree && <OwnerPromoStrip />}
           </header>
 
           <ToastProvider>
